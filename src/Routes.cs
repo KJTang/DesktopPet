@@ -106,7 +106,7 @@ internal sealed partial class Scene
                 if (!OnSurface(Math.Clamp(goal, Desk.Left + User.Size * .5f, Desk.Right - User.Size * .5f))) { StandStill(); break; }
                 float diff = goal - X;
                 Right = diff > 0;
-                float distance = dt * Unit * 220;
+                float distance = dt * (DesktopGame ? GameSpeed : Unit * 220);
                 X += Math.Clamp(diff, -distance, distance);
                 if (Support is { } floor) localX = X - floor.Face.Bounds.Left;
                 if (Math.Abs(diff) > distance) break;
@@ -145,7 +145,7 @@ internal sealed partial class Scene
                 if (Progress >= 1) SetRoute(Route.Ascend, "climb");
                 break;
             case Route.Ascend:
-                Y = Math.Max(highest, Y - Unit * dt * 104);
+                Y = Math.Max(highest, Y - Unit * dt * (DesktopGame ? 240 : 104));
                 if (Y <= highest)
                 {
                     if (climbing?.Exit != null) SetRoute(Route.Hang, "hang", .75);

@@ -105,7 +105,7 @@ internal static class WindowChecks
             void Probe(Point point, bool inside, string name)
             {
                 nint target = WindowFromPoint(point);
-                if (target != h && target != host.Handle)
+                if (target != h && !host.OwnsInput(target))
                 {
                     var cn = new System.Text.StringBuilder(128); GetClassName(target, cn, 128);
                     GetWindowThreadProcessId(target, out var pid);
@@ -118,7 +118,7 @@ internal static class WindowChecks
                 {
                     foreach (var m in new[] { 0x201, 0x202, 0x203, 0x202, 0x204, 0x205, 0x207, 0x208, 0x7b }) PeerMessage(m);
                 }
-                Expect(target == (inside ? host.Handle : h), name + " " + point + " target=" + (target == h ? "peer" : target == host.Handle ? "pet" : "other"));
+                Expect(inside ? host.OwnsInput(target) : target == h, name + " " + point + " target=" + (target == h ? "peer" : host.OwnsInput(target) ? "pet" : "other"));
                 if (!inside) baseline += 9;
                 Expect(PeerMessage(Counter) == baseline, "peer event count " + baseline);
             }
@@ -156,7 +156,7 @@ internal static class WindowChecks
                             saved = new(s.PlayArea.Left + 15, s.PlayArea.Top + 15);
                             Probe(saved, true, "empty corner at launch");
                             Expect(host.CursorAt(saved) == Cursors.Default.Handle, "no false highlight on protected blank");
-                            Probe(new(s.PlayArea.Left - 12, center.Y - 55), false, "outside");
+                            Probe(new(center.X - 220, center.Y - 55), false, "outside");
                             break;
                         case 6:
                             Probe(Point.Round(s.Toy), true, "ring center");
@@ -164,11 +164,15 @@ internal static class WindowChecks
                             var expandedRim = new Point((int)s.Toy.X + 43, (int)s.Toy.Y);
                             Probe(expandedRim, true, "extra ring margin");
                             Expect(host.CursorAt(expandedRim) == s.Pet.Cursor.Handle(host.DeviceDpi, false), "ring margin shows interactive badge");
-                            s.Press(Point.Round(s.Toy)); break;
+                            saved = Point.Round(s.Toy);
+                            s.Press(saved); break;
                         case 7:
                             Probe(saved, true, "between rings"); s.Cancel(); break;
                         case 8:
-                            Probe(saved, false, "cleanup"); s.Play(ball); break;
+                            Probe(saved, false, "cleanup");
+                            s.Play(ball);
+                            Expect(!s.Busy, "position lock prevents fetching");
+                            s.User.Locked = false; s.Play(ball); break;
                         case 9:
                             var edge = new Point((int)s.Toy.X - 43, (int)s.Toy.Y);
                             Probe(edge, true, "outside drawn toy within grab radius");
@@ -177,11 +181,14 @@ internal static class WindowChecks
                             Expect(s.Picking && host.CursorAt(edge) == s.Pet.Cursor.Handle(host.DeviceDpi, true), "pressed badge during drag");
                             s.Release(Point.Round(s.Toy), false); break;
                         case 11:
-                            Probe(new(center.X - 95, center.Y - 76), true, "ball return");
+                            Probe(new(center.X - 330, center.Y - 76), false, "throw leaves desktop usable");
                             Expect(host.CursorAt(Point.Round(s.Toy)) == Cursors.Default.Handle, "no pickup badge while returning");
-                            s.Cancel(); s.Offer(s.Pet.Foods[0]); break;
+                            s.Cancel(); s.User.Locked = true;
+                            s.X = center.X; s.Y = center.Y; s.ReconcileSettings();
+                            s.Offer(new Item { Icon = "sugar", Roast = "toasted" }); break;
                         case 12:
-                            Probe(new(center.X - 104, center.Y - 80), true, "food corridor");
+                            Probe(Point.Round(s.Grill), true, "roasting grill");
+                            Probe(new(center.X - 220, center.Y - 80), false, "food leaves desktop usable");
                             host.ToggleThrough(); break;
                         case 13:
                             Probe(Point.Round(s.Current.At(78, 135)), false, "through");

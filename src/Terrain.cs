@@ -51,9 +51,9 @@ internal sealed class Terrain
         {
             Rectangle b = w.Bounds;
             if (w.CanStand && w.Id == foreground && foreground != 0) ActiveWindow = w;
-            if (!b.IntersectsWith(desk)) continue;
             int y = b.Top;
             if (w.Buttons > 0) Controls.Add(new Rectangle(b.Right - w.Buttons, y, w.Buttons, Math.Max(32, w.Buttons / 4)));
+            if (!b.IntersectsWith(desk)) continue;
             if (w.CanStand && y - desk.Top >= rise && y < desk.Bottom - 12)
             {
                 int l = Math.Max(desk.Left, b.Left) + 8, r = Math.Min(desk.Right, b.Right - w.Buttons) - 8;

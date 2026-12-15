@@ -15,7 +15,7 @@ internal static class Props
     {
         Spark, Berry, Sugar, Toasted, Fish, Star, Yarn, Light, Ring, Frost, Caramel,
         Scroll, Lamp, Book, Books, Heart, Snow, Dot, Zzz, Note, Question, Happy,
-        Puff, Pointer, Moon, Bowl, Home, Ball, Badge, Gear, Feather, Paw, Pudding, BrokenHeart
+        Puff, Pointer, Moon, Bowl, Home, Ball, Badge, Gear, Feather, Paw, Pudding, BrokenHeart, Grill
     }
 
     // Cache *source* pixels only. Arbitrary display sizes and mod ids cannot grow this cache.
@@ -96,6 +96,7 @@ internal static class Props
                 case Item.Pointer: Hand(); break;
                 case Item.Moon: Moon(); break;
                 case Item.Bowl: Bowl(); break;
+                case Item.Grill: Grill(); break;
                 case Item.Pudding: Pudding(); break;
                 case Item.Home: Home(); break;
                 case Item.Ball: Ball(); break;
@@ -456,6 +457,22 @@ internal static class Props
             Poly(Gold, 12, 2, 8, 6, 8, 11, 12, 15, 17, 17, 19, 16, 15, 19, 9, 19, 4, 15, 3, 10, 6, 5);
             Line(4, 10, 6, 6, Cream); Line(6, 6, 10, 3, Cream);
             Edge(); Glint(17, 7, 2 + Pulse, Gold);
+        }
+        void Grill()
+        {
+            Line(9, 15, 6, 21, Navy); Line(15, 15, 18, 21, Navy);
+            Line(8, 19, 16, 19, Ink);
+            Poly(Wine, 3, 12, 21, 12, 19, 16, 15, 18, 9, 18, 5, 16);
+            Rect(5, 14, 14, 2, Pink);
+            for (int i = 0; i < 3; i++)
+            {
+                int x = 7 + 5 * i, y = 5 - (frame + i * 2) % 4;
+                Poly(Peach, x - 2, 11, x + 1, y, x + 2, 9, x + 2, 12, x - 2, 12);
+                Rect(x - 1, 9, 2, 3, Gold);
+            }
+            Rect(2, 11, 20, 2, Navy); Rect(3, 11, 18, 1, Cream);
+            for (int x = 5; x < 21; x += 4) Rect(x, 11, 1, 2, Ink);
+            Edge(); Halo(12, 9, 9, Gold);
         }
         void Bowl()
         {

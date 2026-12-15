@@ -138,9 +138,9 @@ internal sealed partial class Scene
         float shift = rect.Left - old.Face.Bounds.Left;
         float nx = s.Nearest(Exploring && route == Route.Approach || Action == "run" ? X + shift : preferred);
         float travel = Dist(new(nx, s.Y), new(X, Y));
-        if (Busy)
+        if (Busy && (!DesktopGame || phase is Phase.Aim or Phase.Return))
         {
-            if (travel > 1 || Map.Controls.Any(c => c.IntersectsWith(PlayArea))) { LostSupport(); }
+            if (travel > 1) LostSupport();
             return;
         }
         if (travel > 0) stableAt = Now;
@@ -148,7 +148,7 @@ internal sealed partial class Scene
         if (route == Route.Approach) goal = s.Nearest(goal + shift);
         X = nx; Y = s.Y; Support = s;
         if (!s.Fits(preferred)) localX = nx - rect.Left;
-        if (travel > Unit * 24 && Now > settleAt && !Sleeping && Task == null && !preview &&
+        if (travel > Unit * 24 && Now > settleAt && !Busy && !Sleeping && Task == null && !preview &&
             (route is Route.Free or Route.Seated) && !User.Focus)
         {
             wobble = Sitting; settleAt = Now + 1.4;
@@ -316,7 +316,9 @@ internal sealed partial class Scene
             StartJump(next); return;
         }
         bool auto = !manual;
-        StandStill(); Once("land"); placedUntil = Now + (auto ? 8 : 60);
+        StandStill(); Once("land");
+        if (DesktopGame) return;
+        placedUntil = Now + (auto ? 8 : 60);
         if (auto && CanSit && Pet.Exploration.Behaviors.GetValueOrDefault("sitOnEdge", 40) > 0) sittingAfter = true;
     }
     void Sit(bool byHand, bool look = false)

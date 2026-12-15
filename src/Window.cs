@@ -109,7 +109,7 @@ internal class Layer : Form
         if (dc != 0) { SelectObject(dc, old); DeleteObject(dib); DeleteDC(dc); dc = 0; }
     }
     protected override void Dispose(bool disposing) { if (disposing) Release(); base.Dispose(disposing); }
-    protected void Present(Rectangle area, Action<Graphics> paint)
+    internal void Present(Rectangle area, Action<Graphics> paint)
     {
         var size = area.Size;
         if (bmp?.Size != size)

@@ -79,6 +79,7 @@ internal static class Checks
                    restored.GetNeeds("second").Fullness == 72, "per-pet needs persist, clamp and do not decay offline");
             var desk = new Rectangle(0, 0, 1280, 720);
             CareChecks.Run(Expect, cat, desk);
+            PlayChecks.Run(fire, Expect, dest);
             ExploreChecks.Run(lib.Pets.Single(p => p.Id == Data.DefaultPet), Expect, dest);
             if (live) ExploreChecks.CheckDesktopLayout(lib.Pets.Single(p => p.Id == Data.DefaultPet), Expect);
             PointerChecks.Run(Expect, lib.Pets.Single(p => p.Id == Data.DefaultPet), dest);
@@ -111,7 +112,8 @@ internal static class Checks
             scene.Offer(fire.Foods.Single(f => f.Icon == "berry")); Wait(50);
             Expect(scene.Care.Fullness <= beforeFood, "no feeding reward before eating");
             Expect(profile.Paused, "feeding pauses active companion timer");
-            Wait(205); Expect(scene.Effect == "frost" && !scene.Busy && !profile.Paused, "iceberry triggers temporary effect and resumes timer");
+            Wait(20, Point.Round(scene.Current.Mouth)); Wait(100);
+            Expect(scene.Effect == "frost" && !scene.Busy && !profile.Paused, "iceberry triggers temporary effect and resumes timer");
             Expect(scene.Care.Fullness > beforeFood + 10, "feeding restores fullness");
             double beforeMood = scene.Care.Mood, beforeEnergy = scene.Care.Energy;
             scene.Play(fire.Games.Single(g => g.Template == "pointer_enter"));
@@ -120,8 +122,9 @@ internal static class Checks
                 Wait(i == 0 ? 72 : 115);
                 if (i == 0)
                 {
-                    using var shot = new Bitmap(476, 248);
-                    using var g = Graphics.FromImage(shot); g.Clear(Ui.C("242330")); scene.Draw(g, new(478, 484, 476, 248));
+                    using var shot = new Bitmap(desk.Width, desk.Height);
+                    using var g = Graphics.FromImage(shot); g.Clear(Ui.C("242330")); scene.Draw(g, desk);
+                    g.ResetTransform(); scene.DrawFlyingToy(g, desk);
                     shot.Save(Path.Combine(dest, "ice.png"));
                 }
                 Wait(1, Point.Round(scene.Toy));
@@ -131,24 +134,26 @@ internal static class Checks
             Expect(scene.Care.Mood > beforeMood && scene.Care.Energy < beforeEnergy && scene.Care.Feeling == "normal", "play boosts mood and consumes energy");
             scene.Activity(-1);
             scene.Care.LastSnack = DateTimeOffset.UtcNow.AddMinutes(-31);
-            scene.Offer(fire.Foods.First(f => f.Roast != "")); scene.Press(Point.Round(scene.Toy));
-            var mouth = scene.Current.Mouth;
-            var front = new Point((int)mouth.X + (scene.Right ? 39 : -39), (int)mouth.Y);
-            Wait(69, front); scene.Release(front, false); Wait(110);
+            scene.Offer(fire.Foods.First(f => f.Roast != ""));
+            Wait(69, Point.Round(scene.Grill)); Wait(25, Point.Round(scene.Current.Mouth)); Wait(110);
             Expect(scene.Effect == "caramel", "hover roasting");
             scene.Play(fire.Games.Single(g => g.Template == "throw_return"));
             for (int i = 0; i < 3; i++)
             {
-                var ball = Point.Round(scene.Toy); scene.Press(ball); scene.Release(ball, false); Wait(68);
+                var ball = Point.Round(scene.Toy); scene.Press(ball); scene.Release(ball, false);
+                for (int j = 0; j < 300 && scene.Score == i; j++) Wait(1);
+                Wait(32);
             }
             Expect(scene.Score == 3, "three toy returns"); Wait(100);
-            scene.Play(fire.Games.Single(g => g.Template == "chase")); Wait(650, new(685, 624));
+            scene.Play(fire.Games.Single(g => g.Template == "chase"));
+            Wait(2, away);
+            Wait(180, new(285, 624)); Wait(180, new(985, 624)); Wait(220, new(485, 624));
             Expect(scene.Score == 3 && !scene.Busy, "chase and catch");
             scene = new Scene(profile, cat, desk);
             scene.Step(now, 0, away, true, true);
             Expect(scene.Effect == "" && !scene.Busy, "swap clears state");
             double catFood = scene.Care.Fullness;
-            scene.Offer(cat.Foods.Single(f => f.Icon == "berry")); Wait(250);
+            scene.Offer(cat.Foods.Single(f => f.Icon == "berry")); Wait(25, Point.Round(scene.Current.Mouth)); Wait(150);
             Expect(scene.Effect == "" && !scene.Busy, "alternate item reaction");
             Expect(scene.Care.Fullness <= catFood && scene.Care.Mood == 41, "batting a berry is not eating");
             scene.Care.Energy = 16;

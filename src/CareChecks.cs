@@ -180,7 +180,7 @@ internal static class CareChecks
         check(scene.Care.LastGame == null && scene.Care.Costs.Count == 0, "cancelled game no cost");
         var rejected = new Scene(new(), cat, desk);
         rejected.Offer(cat.Foods[0]);
-        for (int i = 0; i < 260; i++) rejected.Step(.02 * i, .02f, default);
+        for (int i = 0; i < 260; i++) rejected.Step(.02 * i, .02f, Point.Round(rejected.Current.Mouth));
         check(!rejected.Busy && rejected.Care.LastMeal == null && rejected.Care.Mood == 40, "refusal never consumes a meal");
         var mixed = new Scene(new(), cat, desk);
         mixed.Care.Change(-52, -10, 0);

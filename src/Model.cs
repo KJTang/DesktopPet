@@ -141,6 +141,8 @@ internal sealed class Item
     public string Effect { get; set; } = "";
     public int Seconds { get; set; } = 20;
     public string Template { get; set; } = "";
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool NeedsMovement => Template is "throw_return" or "chase";
     public int Rounds { get; set; } = 3;
     public int Minutes { get; set; } = 10;
     public Dictionary<string, string> Variants { get; set; } = new();
@@ -234,7 +236,7 @@ internal sealed partial class Pet : IDisposable
             pet.Foods.Add(new Item { Kind = "meal", Label = "常备餐", BasicMeal = true, Icon = "bowl" });
         pet.Games.RemoveAll(game =>
         {
-            if (game.Template is "pointer_enter" or "throw_return" or "chase") return false;
+            if (game.Template == "pointer_enter" || game.NeedsMovement) return false;
             warnings.Add(T("err.skip", pet.DisplayName, pet.LabelOf(game))); return true;
         });
         var file = Path.Combine(folder, "atlas.png");

@@ -1,4 +1,4 @@
-# Windows, walls and play areas · v0.4.1
+# Windows, walls and desktop-wide play
 
 Open the pet menu with a right-click. Select the **feather** for exploration. The bottom-right link opens exploration settings from either this page or the gear menu. **My Pets** now lives in the lower left of the home menu.
 
@@ -23,7 +23,7 @@ A standard leap reaches roughly 1.6 pet heights up and three body lengths across
 
 **Settings → Exploration settings → Click area** is the bottom-left tile. It cycles through these presets at the default pet size and 100% Windows display scaling.
 
-| Preset | Body padding | Food and toy pickup radius | Ring click radius |
+| Preset | Body padding | Toy pickup radius | Ring click radius |
 | --- | ---: | ---: | ---: |
 | Compact | 6 px | 32 px | 34 px |
 | Comfortable | 16 px | 46 px | 48 px |
@@ -33,12 +33,14 @@ The targets scale with pet size and display DPI. The bottom-right tile toggles t
 
 ![Illustration of the protected play area and its corner marks](game-area.png)
 
-The corner marks enclose a **local play area**. The whole rectangle is protected, including empty space, a ring's center, and the gaps between throws. Each toy still has its own scoring or pickup rule. Clicks outside the marks work normally. Only a gesture started inside belongs to the game.
+Food, rings, thrown toys and lights travel across the desktop. The corner marks surround just the current target, grill or toy handoff. Blank space within the marks catches stray clicks without scoring. The pointer can leave the marks. A drag started on a throwable toy stays captured until release. The pet remains available for right-click cancellation.
 
 - Right-click inside or press Esc to put away a toy. The active app can also receive Esc. A recent release point may retain a small guard for the Windows double-click interval.
-- Move the pointer within the marks in chase games. The target waits at the edge when you leave. Without input the marks dim after 15 seconds and play ends after 30 seconds. A held drag does not time out.
+- Move food directly to the mouth. If a grill appears, keep the food there until the bar fills, then move it to the pet. Toasting alone never awards care.
+- A quick flick sends a toy farther. The pet runs to the landing spot, picks it up and presents it again. A light follows the pointer. Guide it above a reachable ledge for a climb, then pause near the pet. Move again to start another catch. Position lock prevents starting either moving game.
+- Rings fly across the desktop and can visit other screens. The marks dim after 15 seconds of inactivity. Play normally ends after 30 seconds without input. A held drag does not time out.
 - Use the ball icon under exploration settings for a clearer border. Global click-through takes priority. Click the tray icon to recall the pet and restore interaction.
-- A new game can be declined if neither side leaves space around window buttons. If its supporting window moves away, the game closes after the current press. Interrupted actions do not earn rewards.
+- An invalidated ledge can interrupt play after the current press. Interrupted actions do not earn rewards.
 
 ## Autonomy and limits
 

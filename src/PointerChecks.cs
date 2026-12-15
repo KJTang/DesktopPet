@@ -47,9 +47,9 @@ internal static class PointerChecks
         user.Size = 128; scene.DpiScale = 1;
         scene.Offer(pet.Foods[0]);
         var near = Point.Round(scene.Toy); near.X += 44;
-        check(scene.CanUseToy(near), "extra reach picks up food");
+        check(!scene.CanUseToy(near), "cursor food needs no pickup");
         scene.Press(near);
-        check(scene.Picking && !scene.CanUseToy(near), "held item consumes the gesture");
+        check(!scene.Picking && !scene.CanUseToy(near), "press cannot pick up cursor food");
         scene.Cancel();
         scene.Play(new Item { Template = "throw_return", Icon = "star" });
         var toy = Point.Round(scene.Toy);

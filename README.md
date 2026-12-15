@@ -62,7 +62,16 @@ In Standard or Active mode, an idle pet can take a short walk after about eight 
 
 Focus, position lock, click-through, meals, games, sleep and scheduled activities prevent new chases and visits. These interactions grant no care rewards. Route selection uses pointer position, window geometry and foreground status. Window titles and contents stay private.
 
-**Play without clicking through.** When you choose food or a game, four corner marks show the local play area. Empty space inside, including the middle of a ring, catches clicks without awarding points. Right-click inside to stop. The rest of your desktop stays usable. See the [window and input guide](docs/WINDOWS.md) for gestures, settings, and limitations.
+## Desktop-wide feeding and games
+
+Move between monitors while playing. The pet and the targets inside corner marks catch clicks. The rest of the desktop stays usable. Press Esc or right-click the pet to stop. Unlock the pet's position for fetch and chase.
+
+- **Feed.** Food follows the pointer without a click. Pause at the mouth to feed. For food marked “Grill first”, hover over the grill for 1.2 seconds until the meter fills, then move to the mouth.
+- **Fetch.** Drag and flick a toy, pause before releasing to drop it, or click for a quick toss. Your pet runs after the bouncing toy. Each pickup scores once. Wait for the toy to come back into play before throwing again.
+- **Chase.** Lead the light with the pointer and pause for a catch. Guide it above a reachable window ledge to encourage a climb or jump. Lower it if there is no route. Move again after each catch.
+- **Rings.** Guide the pointer through the middle or click a ring. Later rings can fly to other monitors.
+
+See [Sprig’s grill and progress bar](docs/grill.png) and the [window and input guide](docs/WINDOWS.md) for gestures, settings, and limitations.
 
 ## Quick start
 
@@ -92,7 +101,7 @@ Mochi has 37 animations across 275 frames. Watch for a hungry glance, a playful 
 | --- | --- |
 | Click, double-click, or stroke the pet’s head | Click to say hello or double-click for a signature move. Move the pointer back and forth on the head for about a second to pet it. |
 | Drag and release | Carry your pet between monitors or give it a gentle toss. Scroll over it to resize. |
-| Feed | Drag food to its mouth or wait for it to eat on its own. |
+| Feed | Move the pointer to the mouth. Toast special snacks at the grill first. |
 | Play | Toss yarn or guide a light around the screen. The menu shows the current reward and energy cost before you start. |
 | Study or work | Keep each other company. Shared activity time earns new titles at 10 minutes, 1 hour, 5 hours, and 20 hours. |
 | Rest | Sleep restores energy. Click to wake your pet after a scheduled nap. It wakes on its own after dozing off. |

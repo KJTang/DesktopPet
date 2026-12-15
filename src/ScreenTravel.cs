@@ -60,7 +60,7 @@ internal sealed partial class Scene
         displays = layout;
         pointerDesk = Rectangle.Empty;
         if (!Crossing) return;
-        StopAutonomy();
+        if (DesktopGame) Cancel(); else StopAutonomy();
         if (layout.Length == 0 || layout.Any(d => d.Work == Desk)) return;
         // An unplug can remove the surface under an unfinished crossing.
         Desk = layout.MinBy(d => Dist(new(X, Y), new(Math.Clamp(X, d.Work.Left, d.Work.Right),
@@ -176,7 +176,7 @@ internal sealed partial class Scene
     void WalkScreens(Point p, float dt, bool menu)
     {
         bool changedTarget = !followingWindow && !pointerDesk.IsEmpty && pointerDesk != travelDesk && Now - pointerSince > .5;
-        if (!ReadyToRoam || menu || changedTarget)
+        if (!DesktopGame && (!ReadyToRoam || menu || changedTarget))
         {
             StopAutonomy();
             return;
@@ -206,6 +206,7 @@ internal sealed partial class Scene
         steps.Dequeue();
         if (steps.Count != 0) return;
         StandStill();
+        if (DesktopGame) { Loop("watch"); return; }
         nextCross = Now + (User.ExploreMode == 3 ? 6 : 12);
         if (followingWindow)
         {

@@ -6,19 +6,19 @@ internal sealed partial class Scene
     public Item? Game { get; private set; }
     public PointF Toy { get; private set; }
     public int Score { get; private set; }
-    enum Phase { Offer, Approach, Bat, Aim, Return, Incoming, Send, Emit, Float, Chase, Done }
+    public bool DesktopGame => Game?.NeedsMovement == true;
+    enum Phase { Offer, Approach, Bat, Aim, Flight, Fetch, Pickup, Return, Send, Emit, Float, Chase, Done }
     Phase phase;
     double phaseTime, heat;
-    float speed;
-    bool roasted, high;
+    bool roasted;
     PointF from, to;
     string variant = "";
     float Sign => Right ? 1 : -1;
     PointF Offset(float forward, float up) => Safe(new(X + Sign * forward * Unit, Y - up * Unit));
     PointF Safe(PointF point)
     {
-        var r = PlayArea;
-        float border = Math.Min(Math.Min(r.Width, r.Height) / 2f, (Game?.Template == "pointer_enter" ? 50 : 40) * Unit + ExtraReach);
+        var r = Desk;
+        float border = Math.Min(Math.Min(r.Width, r.Height) / 2f, 24 * Unit);
         return new(Math.Clamp(point.X, r.Left + border, r.Right - border), Math.Clamp(point.Y, r.Top + border, r.Bottom - border));
     }
     void Change(Phase value)
@@ -27,15 +27,16 @@ internal sealed partial class Scene
     }
     public void Offer(Item item)
     {
-        if (!BeginPlay("food")) return;
+        if (!BeginPlay(null)) return;
         Food = item; ResumeClock();
-        roasted = false; heat = 0; Toy = Offset(147, 85);
+        roasted = false; heat = 0; Toy = previousPointer;
         Change(Phase.Offer); Loop("watch");
+        if (NeedsGrill) PlayArea = GrillBounds;
         Say(item.Roast.Length > 0 ? T("say.roast") : T("say.feed"), 2.3);
     }
     public void Play(Item item)
     {
-        if (!BeginPlay(item.Template)) return;
+        if (!BeginPlay(item)) return;
         Game = item; Score = 0; ResumeClock();
         variant = item.Variants.GetValueOrDefault(Effect) ?? item.Icon;
         Toy = Offset(180, 68);
@@ -44,81 +45,72 @@ internal sealed partial class Scene
             case "pointer_enter":
                 effectUntil = 0; Emit(); Say(T("say.ring")); break;
             case "throw_return":
-                Change(Phase.Aim); Loop("watch"); Say(T("say.throw"), 3); break;
+                PrepareThrow(); Say(T("say.throw"), 3); break;
             case "chase":
-                Change(Phase.Chase); Loop("watch"); Say(T("say.chase"), 3); break;
+                Toy = previousPointer; StartChase(); Say(T("say.chase"), 3); break;
         }
     }
-    void Emit() { Change(Phase.Emit); Once("blow"); }
+    void Emit()
+    {
+        Change(Phase.Emit); Once("blow");
+        if (PlayArea.IsEmpty) PlayArea = TargetBox(Current.Mouth, RingRadius + 8 * Unit);
+    }
     public void ToyDown(Point p)
     {
         Interacted();
         if (!CanUseToy(p)) return;
         if (phase == Phase.Float) { WinPoint(); return; }
-        Picking = true; last = p; mouseTime = Now; speed = 0; textEnd = 0;
+        Picking = true; press = last = p; mouseTime = Now; velocity = default; textEnd = 0;
     }
     public void ToyUp(Point p)
     {
         if (!Picking) return;
-        Picking = false; Toy = Safe(p);
-        if (Food != null) { Change(Phase.Approach); return; }
-        high = Toy.Y < Y - 130 * Unit || speed > 450;
-        Change(Phase.Incoming);
-        Once(high ? "bump" : "catch");
+        Picking = false;
+        Throw(p);
     }
     void TryRing(Point p)
     {
-        if (Now - phaseTime < .3 || Dist(Toy, p) > 34 * Unit) return;
+        if (!CanUseToy(p) || Dist(Toy, p) > 34 * Unit) return;
         WinPoint();
     }
     void WinPoint()
     {
         var game = Game!;
-        Burst(Toy, game.Template == "pointer_enter" && variant == "frost" ? "snow" : "spark", 9);
+        if (game.Template != "pointer_enter") Burst(Toy, "spark", 9);
+        if (game.Template == "chase") chaseStart = previousPointer;
         Score++; textEnd = 0;
         if (Score >= game.Rounds)
         {
-            ApplyCare(CareKind.Game, game);
+            ApplyCare(CareKind.Game, game); PlayArea = Rectangle.Empty;
             Change(Phase.Done); Once("jump"); Say(T("say.done", Pet.LabelOf(game)), 1.45);
             Burst(new(X, Y - 80 * Unit), "star", 6); return;
         }
-        if (game.Template == "throw_return") { Change(Phase.Return); return; }
+        if (game.Template == "throw_return") { PrepareThrow(returning: true); return; }
         Once(game.Template == "chase" ? "play" : "jump"); Change(Phase.Send);
     }
     void UpdateToy(Point cursor, float dt)
     {
-        if (ExternalPress && !Picking) return;
-        if (cursor != previousPointer && PlayArea.Contains(cursor)) Interacted();
-        previousPointer = cursor;
-        if (Picking || HeldInZone) Interacted();
-        if (!Picking && Now - lastInput > 30) { Cancel(); return; }
-        float t = (float)(Now - phaseTime);
-        if (Picking)
+        if (ExternalPress && !Picking)
         {
-            Toy = Safe(cursor);
-            if (Dist(cursor, last) > 1) { speed = Dist(cursor, last) / (float)Math.Max(.01, Now - mouseTime); last = cursor; mouseTime = Now; }
-            var m = Current.Mouth;
-            if (Food is { Roast.Length: > 0 } && !roasted)
-            {
-                float dx = (Toy.X - m.X) * Sign / Unit;
-                if (dx is > 17 and < 78 && Math.Abs(Toy.Y - m.Y) < 37 * Unit)
-                {
-                    heat += dt;
-                    if (heat >= 1.2) { roasted = true; Burst(Toy, "spark", 6); Say(T("say.toasted"), 1); }
-                }
-                else heat = 0;
-            }
+            heat = catchTime = 0;
             return;
         }
+        if (cursor != previousPointer) Interacted();
+        previousPointer = cursor;
+        if (Picking || HeldInZone || DesktopGame && Exploring) Interacted();
+        if (!Picking && Now - lastInput > 30) { Cancel(); return; }
+        float t = (float)(Now - phaseTime);
+        if (Picking) { TrackThrow(cursor); return; }
+        if (HeldInZone) return;
         PointF mouth = Current.Mouth;
         float q;
         switch (phase)
         {
             case Phase.Offer:
-                if (t > 2.6) Change(Phase.Approach);
+                OfferAtPointer(cursor, dt);
                 break;
             case Phase.Approach:
-                q = Math.Min(1, t / .56f); Toy = Arc(from, mouth, q, 18 * Unit);
+                q = Math.Min(1, t / .24f); Toy = Arc(from, mouth, q, 7 * Unit);
                 if (q < 1) break;
                 Item item = Food!;
                 if (!ApplyCare(item.FoodKind, item))
@@ -133,7 +125,7 @@ internal sealed partial class Scene
                 }
                 else
                 {
-                    effect = item.Roast.Length == 0 || roasted ? item.Effect : ""; effectUntil = Now + item.Seconds;
+                    effect = item.Effect; effectUntil = Now + item.Seconds;
                     Change(Phase.Done);
                     if (effect == "frost") Say(T("say.frost"), 1.6);
                 }
@@ -144,52 +136,31 @@ internal sealed partial class Scene
                 break;
             case Phase.Emit:
                 Toy = mouth;
-                if (t > .44) { Change(Phase.Float); to = Offset(184 + (Score % 2) * 45, 54 + (Score % 3) * 44); }
+                if (t > .44) { Change(Phase.Float); to = RingTarget(); }
                 break;
             case Phase.Float:
                 q = Math.Min(1, t / 1.13f); Toy = Arc(from, to, 1 - MathF.Pow(1 - q, 3), 13 * Unit);
-                Toy = Safe(new(Toy.X, Toy.Y + MathF.Sin(t * 3) * 9 * Unit));
+                Toy = new(Toy.X, Toy.Y + MathF.Sin(t * 3) * 9 * Unit);
+                PlayArea = TargetBox(Toy, RingRadius + 8 * Unit);
                 TryRing(cursor);
                 if (phase == Phase.Float && t > 5) Emit();
                 break;
             case Phase.Send:
                 if (t > .88)
                 {
-                    if (Game!.Template == "chase") { Change(Phase.Chase); Loop("watch"); }
+                    if (Game!.Template == "chase") StartChase();
                     else Emit();
                 }
                 break;
             case Phase.Aim: break;
-            case Phase.Incoming:
-                q = Math.Min(1, t / .32f);
-                Toy = Arc(from, high ? Current.At(Pet.Head[0], Pet.Head[1] - 37) : Current.At(45, 119), q, (high ? 47 : 20) * Unit);
-                if (q >= 1) WinPoint();
-                break;
+            case Phase.Flight:
+            case Phase.Fetch:
+            case Phase.Pickup:
             case Phase.Return:
-                q = Math.Clamp((t - .23f) / .64f, 0, 1); Toy = Arc(from, Offset(186, 48), q, 72 * Unit);
-                if (q >= 1) { Change(Phase.Aim); Loop("watch"); }
+                UpdateFetch(t, dt);
                 break;
             case Phase.Chase:
-                if (!PlayArea.Contains(cursor))
-                {
-                    phaseTime = Now;
-                    if (Action == "run") Loop("watch");
-                    break;
-                }
-                var target = Safe(cursor);
-                float distance = Dist(target, Toy);
-                Toy = Arc(Toy, target, Math.Min(1, dt * 12), 0);
-                float dx2 = Toy.X - X;
-                if (!User.Locked && Math.Abs(dx2) > 75 * Unit)
-                {
-                    Right = dx2 > 0; X += Sign * dt * Unit * 170; Clamp();
-                    X = Math.Clamp(X, PlayArea.Left + User.Size * .5f, PlayArea.Right - User.Size * .5f);
-                    if (Support is { } platform) X = platform.Nearest(X);
-                    if (Action != "run") Loop("run");
-                }
-                else if (Action == "run") Loop("watch");
-                if (distance > 8 * Unit || Math.Abs(dx2) > 96 * Unit && !User.Locked && Support == null) phaseTime = Now;
-                else if (t > .6) WinPoint();
+                UpdateChase(cursor, dt);
                 break;
             case Phase.Done:
                 if (t > 1.55 && !HeldInZone) Cancel();
@@ -205,12 +176,14 @@ internal sealed partial class Scene
             for (int i = 0; i < Score; i++)
                 Props.Draw(g, "star", X + (i - (Score - 1) * .5f) * 18 * Unit, Y - 137 * Unit, 16 * Unit, Now);
         }
-        if (phase is Phase.Emit or Phase.Send or Phase.Done) return;
+        if (NeedsGrill) DrawGrill(g);
+    }
+    void DrawItem(Graphics g)
+    {
         string icon = Food != null ? (roasted ? Food.Roast : Food.Icon) : variant;
         float scale = phase == Phase.Float ? Math.Min(1, (float)(Now - phaseTime) * 3 + .23f) * 65 : Game?.Template == "chase" ? 29 : 40;
         Pet.DrawItem(g, icon, Toy.X, Toy.Y, scale * Unit, Now);
-        if (Picking && heat > 0 && !roasted) Props.Draw(g, "dot", Toy.X, Toy.Y + 21 * Unit, 22 * Unit, Now);
-        if (phase is Phase.Aim or Phase.Offer && !Picking)
+        if (phase == Phase.Aim && !Picking)
             Props.Draw(g, "pointer", Toy.X + 17 * Unit, Toy.Y + (18 + 4 * (float)Math.Sin(Now * 4)) * Unit, 24 * Unit, Now);
     }
 }

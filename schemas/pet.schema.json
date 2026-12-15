@@ -263,6 +263,7 @@
             ]
           },
           "roast": {
+            "description": "Icon after toasting. This food must be held over the grill for 1.2 seconds before it can be offered at the mouth.",
             "type": "string",
             "minLength": 1
           },
@@ -322,6 +323,7 @@
             "maximum": 100
           },
           "template": {
+            "description": "Desktop-wide game. pointer_enter moves rings across screens, throw_return scores a retrieved toy, and chase requires a new pointer movement for each catch.",
             "enum": [
               "pointer_enter",
               "throw_return",

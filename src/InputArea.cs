@@ -8,12 +8,31 @@ namespace DesktopPet;
 // owns presses, independently of sprite alpha, text, particle effects and toy motion.
 internal sealed class Artwork : Layer
 {
+    readonly Layer toy = new() { PassThrough = true };
     public Artwork() { PassThrough = true; }
     public void Render(Scene scene)
     {
         var bounds = scene.Area();
         Present(bounds, g => scene.Draw(g, bounds));
         if (!Visible) Show();
+        // Never allocate a desktop-sized bitmap just to span a distant toy.
+        if (scene.ShowFlyingToy)
+        {
+            var box = scene.FlyingToyBounds();
+            toy.Present(box, g => scene.DrawFlyingToy(g, box));
+            if (!toy.Visible) toy.Show();
+        }
+        else if (toy.Visible) toy.Hide();
+    }
+    protected override void OnVisibleChanged(EventArgs e)
+    {
+        base.OnVisibleChanged(e);
+        if (!Visible && toy.Visible) toy.Hide();
+    }
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) toy.Dispose();
+        base.Dispose(disposing);
     }
 }
 
@@ -67,43 +86,24 @@ internal sealed partial class Scene
     public float RingRadius => 34 * Unit + ExtraReach;
     public bool CanUseToy(Point p)
     {
-        if (!Busy || Picking || ExternalPress || PointerDisabled || !PlayArea.Contains(p)) return false;
+        if (!Busy || Picking || ExternalPress || PointerDisabled || !PlayArea.Contains(p) ||
+            Map.Controls.Any(c => c.Contains(p))) return false;
         return phase switch
         {
-            Phase.Aim or Phase.Offer => Dist(p, Toy) <= GrabRadius,
+            Phase.Aim => Dist(p, Toy) <= GrabRadius,
             Phase.Float => Now - phaseTime >= .3 && Dist(p, Toy) <= RingRadius,
             _ => false
         };
     }
 
-    bool BeginPlay(string type)
+    bool BeginPlay(Item? game)
     {
         if (TravelLocked || Air || Held || PointerDisabled) return false;
+        if (game?.NeedsMovement == true && User.Locked) { Say(T("warn.lock")); return false; }
         Cancel(); StandStill(); FaceRoom();
-        var (width, height) = type switch
-        {
-            "food" => (260, 190),
-            "chase" => (480, 300),
-            _ => (400, 260)
-        };
-        int margin = (int)Math.Ceiling(ExtraReach);
-        int inset = (int)Math.Ceiling(Math.Max(16 * Unit, 12 * DpiScale)) + margin;
-        int w = Math.Min(Desk.Width, (int)(width * Unit) + inset + margin);
-        int h = Math.Min(Desk.Height, (int)(height * Unit) + inset + margin);
-        int back = (int)(User.Size * .52) + inset;
-        int bottom = Support != null ? 0 : inset;
-        foreach (bool facing in new[] { Right, !Right })
-        {
-            int left = Math.Clamp((int)X + (facing ? -back : back - w), Desk.Left, Desk.Right - w);
-            int top = Math.Clamp((int)Y + bottom - h, Desk.Top, Desk.Bottom - h);
-            var field = new Rectangle(left, top, w, h);
-            int room = facing ? field.Right - (int)X : (int)X - left;
-            if (room < Math.Min(width * .64f, 165) * Unit || Y - top < User.Size * 1.1f ||
-                Math.Min(X - left, field.Right - X) < User.Size * .48f || Map.Controls.Any(c => c.IntersectsWith(field))) continue;
-            Right = facing; PlayArea = field; lastInput = Now; previousPointer = Cursor.Position;
-            return true;
-        }
-        Say(T("warn.room")); return false;
+        PlayArea = Rectangle.Empty;
+        lastInput = Now; previousPointer = Cursor.Position;
+        return true;
     }
 
     void DrawField(Graphics g)
@@ -139,7 +139,14 @@ internal sealed partial class Scene
         g.CompositingMode = CompositingMode.SourceCopy;
         g.TranslateTransform(-area.X, -area.Y);
         if (!guard.IsEmpty) g.FillRectangle(hit, guard);
-        if (Busy) { g.FillRectangle(hit, PlayArea); return; }
+        if (Busy && !PlayArea.IsEmpty)
+        {
+            var field = g.Save();
+            foreach (var controls in Map.Controls)
+                if (PlayArea.IntersectsWith(controls)) g.ExcludeClip(controls);
+            g.FillRectangle(hit, PlayArea);
+            g.Restore(field);
+        }
         var pose = Current;
         var state = g.Save();
         // Dangling feet and tail must never steal the title bar or resize grip.

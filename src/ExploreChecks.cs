@@ -79,10 +79,10 @@ internal static class ExploreChecks
         test(s.HasWindow && s.Y == 580, "fall catches platform from above");
         s.Command("down"); Wait(1);
         s.Command("jump"); Wait(2);
-        s.Offer(pet.Foods[0]); s.Press(Point.Round(s.Toy)); Map(); Wait(.4);
+        s.Play(new() { Template = "throw_return", Icon = "star" }); s.Press(Point.Round(s.Toy)); Map(); Wait(.4);
         test(s.Busy && s.Picking, "moving support preserves held gesture");
         s.Release(mouse, false); Wait(1.6);
-        test(!s.Busy && s.Y == desk.Bottom && s.Care.LastFood == null, "lost platform cancels gesture without feeding");
+        test(!s.Busy && s.Y == desk.Bottom && s.Care.LastGame == null, "lost platform cancels throw without rewards");
         s = new(new Profile { ExploreMode = 2 }, pet, desk); s.X = 420; Map(edge);
         Drag(455, 579); Wait(59.9);
         test(s.X == 455 && s.Y == 580, "manual placement protected for one minute");
@@ -106,29 +106,35 @@ internal static class ExploreChecks
             s.DpiScale = dpi;
             foreach (string template in new[] { "food", "pointer_enter", "throw_return", "chase" })
             {
-                if (template == "food") s.Offer(pet.Foods[0]);
+                if (template == "food") s.Offer(new Item { Icon = "sugar", Roast = "toasted" });
                 else s.Play(new() { Template = template, Icon = "ring" });
-                var a = s.PlayArea;
                 Wait(.93);
+                var a = s.PlayArea;
+                if (template == "chase")
+                {
+                    test(a.IsEmpty && s.Busy, $"chase has no blocking field {width}px at {dpi * 100}%");
+                    s.Cancel(); continue;
+                }
                 using var bmp = new Bitmap(a.Width, a.Height, PixelFormat.Format32bppPArgb);
                 using (var g = Graphics.FromImage(bmp)) s.PaintInput(g, a, Rectangle.Empty);
                 bool covered = true;
                 for (int y = 0; y < a.Height; y += 11) for (int x = 0; x < a.Width; x += 13) covered &= bmp.GetPixel(x, y).A > 0;
-                test(s.Busy && covered && a == s.PlayArea && a.Contains(Point.Round(s.Toy)) && s.Desk.Contains(a),
+                test(s.Busy && covered && a.Contains(Point.Round(template == "food" ? s.Grill : s.Toy)) && s.Desk.Contains(a),
                     $"continuous input zone {template} {width}px at {dpi * 100}%");
                 s.Cancel();
             }
         }
         s = new(new Profile { ExploreMode = 1 }, pet, desk);
         s.X = 900; s.Play(new() { Template = "pointer_enter", Icon = "ring" });
-        var fixedZone = s.PlayArea;
         s.ExternalPress = true; Wait(1.4); s.ExternalPress = false;
         test(s.Score == 0, "external drag never scores");
         Wait(.8);
-        using (var b = new Bitmap(fixedZone.Width, fixedZone.Height))
+        var fixedZone = s.PlayArea;
+        using (var b = new Bitmap(desk.Width, desk.Height))
         {
             using var g = Graphics.FromImage(b);
-            g.Clear(Ui.C("252331")); s.Draw(g, fixedZone);
+            g.Clear(Ui.C("252331")); s.Draw(g, desk);
+            g.ResetTransform(); s.DrawFlyingToy(g, desk);
             b.Save(Path.Combine(output, "game-area.png"));
         }
         s.Press(new(fixedZone.Left + 3, fixedZone.Top + 3));

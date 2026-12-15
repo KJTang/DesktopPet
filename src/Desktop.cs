@@ -15,6 +15,14 @@ internal sealed class Desktop : Layer
     readonly NotifyIcon tray;
     readonly PetMenu menu;
     readonly Artwork art = new();
+    // Rings can be several monitors away. Keep their input surface independent
+    // from the pet rather than stretching a layered window across the desktop.
+    sealed class RingTarget(Desktop host) : Layer
+    {
+        internal override nint CursorAt(Point p) => host.CursorAt(p);
+    }
+    readonly RingTarget ringTarget;
+    internal bool OwnsInput(nint handle) => handle == Handle || ringTarget.Visible && handle == ringTarget.Handle;
     Rectangle guard;
     double guardUntil, scanAt;
     MouseButtons owned;
@@ -50,6 +58,9 @@ internal sealed class Desktop : Layer
         World = new(profile, pet, desk);
         profile.Pet = pet.Id;
         menu = new(this);
+        ringTarget = new(this);
+        ringTarget.MouseDown += (_, e) => OnMouseDown(e);
+        ringTarget.MouseUp += (_, e) => OnMouseUp(e);
         void Add(string key, Action run) => trayKeys.Add(trayMenu.Items.Add(T(key), null, (_, _) => run()), key);
         Add("tray.open", () => { if (PassThrough) ToggleThrough(); Popup(); });
         Add("tray.recall", Recall);
@@ -296,7 +307,7 @@ internal sealed class Desktop : Layer
                     World.Clamp();
                 }
                 bool hide = profile.HideFull && Fullscreen(monitor.Bounds);
-                if (hidden != hide) { hidden = hide; if (hide) { ClearInput(); menu.Hide(); art.Hide(); Hide(); } else { Show(); scanAt = 0; } }
+                if (hidden != hide) { hidden = hide; if (hide) { ClearInput(); menu.Hide(); ringTarget.Hide(); art.Hide(); Hide(); } else { Show(); scanAt = 0; } }
             }
         }
         if (hidden) { timer.Interval = 250; return; }
@@ -342,7 +353,19 @@ internal sealed class Desktop : Layer
     internal void RenderLayers()
     {
         if (hidden || IsDisposed) return;
-        var area = World.Busy ? World.PlayArea : World.BodyBounds();
+        var area = World.BodyBounds();
+        var target = World.PlayArea;
+        bool remote = World.Game?.Template == "pointer_enter" && !target.IsEmpty && !PassThrough;
+        if (remote)
+        {
+            ringTarget.Present(target, g => World.PaintInput(g, target, Rectangle.Empty));
+            if (!ringTarget.Visible) ringTarget.Show();
+        }
+        else
+        {
+            if (ringTarget.Visible) ringTarget.Hide();
+            if (!target.IsEmpty) area = Rectangle.Union(area, target);
+        }
         var extra = guard;
         if (!extra.IsEmpty)
         {
@@ -353,12 +376,12 @@ internal sealed class Desktop : Layer
         art.Render(World);
         // Moving targets may cross a stationary pointer without a mouse-move message.
         var p = Cursor.Position;
-        if (!menu.UpdateLocalCursor(p) && !UpdateLocalCursor(p))
+        if (!menu.UpdateLocalCursor(p) && !ringTarget.UpdateLocalCursor(p) && !UpdateLocalCursor(p))
             World.Pet.Cursor.ReleaseIfCurrent();
     }
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
-        timer.Stop(); timer.Dispose(); menu.Close(); menu.Dispose(); art.Close(); art.Dispose();
+        timer.Stop(); timer.Dispose(); menu.Close(); menu.Dispose(); ringTarget.Dispose(); art.Close(); art.Dispose();
         World.Save(); tray.Visible = false; tray.Dispose(); trayMenu.Dispose(); animal?.Dispose();
         trayFont?.Dispose();
         base.OnFormClosed(e);

@@ -100,8 +100,12 @@ internal sealed partial class Scene
     }
     public void Cancel()
     {
+        bool roaming = DesktopGame;
+        if (roaming) { StandStill(); if (Support == null) Clamp(); }
+        PlayArea = Rectangle.Empty;
         Game = null; Food = null; Picking = false; parts.Clear(); textEnd = 0; stroke = 0;
         ResumeClock(); Loop(Task?.Animation ?? "idle"); decision = Now + 8;
+        if (roaming && !User.Locked && Support == null && Y < Desk.Bottom) BeginFall();
     }
     public void FaceRoom() { Right = Desk.Right - X > X - Desk.Left; }
     public void Click(bool twice = false)
@@ -269,6 +273,7 @@ internal sealed partial class Scene
         if (!Held) Follow();
         UpdateStatusHover(p, menu);
         ObserveActivity(p, menu, resumed);
+        if (DesktopGame) { UpdateToy(p, dt); return; }
         if (!Held && !Busy && !preview && Travel(dt, p, menu)) return;
         if (!Held && !menu && !preview) Physics(dt);
         if (Air || Held || preview) return;
@@ -299,11 +304,8 @@ internal sealed partial class Scene
     {
         int extent = (int)Math.Max(156, 185 * Unit);
         int x = (int)X, y = (int)Y;
-        if (Busy)
-        {
-            return PlayArea;
-        }
         var area = new Rectangle(x - extent, y - 2 * extent, 2 * extent, 2 * extent + extent / 3);
+        if (!PlayArea.IsEmpty && Game?.Template != "pointer_enter") area = Rectangle.Union(area, PlayArea);
         foreach (var badge in StatusBadges())
         {
             area = Rectangle.Union(area, badge.Bounds);
@@ -318,7 +320,7 @@ internal sealed partial class Scene
     {
         g.TranslateTransform(-area.X, -area.Y);
         g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-        if (Busy) DrawField(g);
+        if (Busy && !PlayArea.IsEmpty && Game?.Template != "pointer_enter") DrawField(g);
         DrawLanding(g); DrawHint(g);
         Pose pose = Current;
         if (!Air && !Dragging && !OnWall && !TravelLocked)

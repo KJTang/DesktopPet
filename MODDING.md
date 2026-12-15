@@ -132,11 +132,12 @@ pet.json 里用 greeting、signature、strokeMotion 决定单击、双击、抚�
 ## 互动配置
 
 - foods、games、activities 各自决定对应菜单。数组可增删和排序。游戏与陪伴数组为空时隐藏入口，没有能恢复饱食度的主食时运行时会补充常备餐。label 为显示名，icon 为道具 ID。
-- 食物默认入口，onDrop 设为 bat 可拨走。animation 控制动作。roast 填写烤好后的道具 ID，设置后只有在鼻前预热才产生 effect。seconds 是效果时长，1～600 秒。
-- 游戏模板 pointer_enter 为穿圈，throw_return 为抛接，chase 为追光。rounds 为 1～20。可以用 variants 将已获得的食物效果名映射到游戏道具。未知模板只隐藏相应项。新玩法逻辑需要引擎支持。
+- 食物跟随鼠标，在嘴部锚点附近稍停才入口，onDrop 设为 bat 可拨走。animation 控制动作。roast 填写烤好后的道具 ID，设置后必须先在烤架上停留 1.2 秒，再送到嘴边。只有成功入口才结算 effect，seconds 为 1～600 秒。
+- 三个游戏模板均使用整个桌面，支持多屏。pointer_enter 会把圈送到远处，throw_return 让宠物追到落地道具并捡回，chase 让宠物追逐跟随鼠标的光点。后两种玩法需要解除位置锁定。追光沿用 exploration 能力和窗沿路线。建议为投掷提供 run、catch，为追光提供 run、play 和攀爬动作。
+- rounds 为 1～20。可以用 variants 将已获得的食物效果名映射到游戏道具。未知模板只隐藏相应项。新玩法逻辑需要引擎支持。无需修改已有包的 ID 或新增字段。
 - 陪伴活动的 minutes 范围为 1～180，animation 指定循环动作。合并累计时间，titles 按 0、10、60、300、1200 分钟依次显示，缺失后续阶段会沿用最后一项。
 
-内置像素道具可直接引用 berry、pudding、sugar、toasted、fish、star、yarn、light、ring、frost、caramel、scroll、lamp、book、books、heart、spark、snow、dot、zzz、note、question、happy、puff、pointer、moon、bowl、home、ball、badge、gear、feather、paw。
+内置像素道具可直接引用 berry、pudding、sugar、toasted、grill、fish、star、yarn、light、ring、frost、caramel、scroll、lamp、book、books、heart、spark、snow、dot、zzz、note、question、happy、puff、pointer、moon、bowl、home、ball、badge、gear、feather、paw。
 
 ## v0.3 状态与行为
 
@@ -147,10 +148,13 @@ pet.json 里用 greeting、signature、strokeMotion 决定单击、双击、抚�
   "foods": [
     { "label": "鱼饼", "kind": "meal", "icon": "fish", "animation": "eat", "fullness": 45, "mood": 2 },
     { "label": "冰莓", "kind": "snack", "icon": "berry", "animation": "chill", "effect": "cold", "seconds": 20, "fullness": 12 },
+    { "label": "烤棉花糖", "kind": "snack", "icon": "sugar", "roast": "toasted", "effect": "caramel", "seconds": 20, "animation": "eat" },
     { "label": "滚动果", "kind": "toy", "icon": "berry", "animation": "play" }
   ],
   "games": [
-    { "label": "追泡泡", "icon": "ring", "template": "pointer_enter", "rounds": 3, "variants": { "cold": "frost" }, "energy": -4, "mood": 3 }
+    { "label": "追泡泡", "icon": "ring", "template": "pointer_enter", "rounds": 3, "variants": { "cold": "frost", "caramel": "caramel" }, "energy": -4, "mood": 3 },
+    { "label": "捡星星", "icon": "star", "template": "throw_return", "rounds": 3 },
+    { "label": "追萤火", "icon": "light", "template": "chase", "rounds": 3 }
   ],
   "reactions": {
     "hungry": { "animation": "curious", "icon": "fish" },
