@@ -216,18 +216,16 @@ internal sealed partial class PetMenu : Layer
         Meter(2, T("energy") + " ›", care.Energy, Ui.C("91E3D6"));
     }
 
-    void DrawStartup(Graphics g)
+    void DrawSwitch(Graphics g, string icon, string label, string hint, bool on, Action toggle)
     {
         RectangleF row = new(14, 89, 298, 54);
-        bool on = host.Startup.Enabled;
         Ui.Box(g, row, row.Contains(mouse) ? Ui.C("474156") : tile, 12);
-        Props.Draw(g, "light", 41, 116, 30, S.Now);
-        Ui.Label(g, T("boot"), normal, white, new(64, 93, 160, 24));
-        Ui.Label(g, host.Startup.Error != null ? T("boot.error") : on ? T("boot.on") : T("boot.off"),
-            info, muted, new(64, 116, 184, 21));
+        Props.Draw(g, icon, 41, 116, 30, S.Now);
+        Ui.Label(g, label, normal, white, new(64, 93, 182, 24));
+        Ui.Label(g, hint, info, muted, new(64, 116, 184, 21));
         Ui.Box(g, new(250, 104, 46, 24), on ? P.Tint : Ui.C("59546B"), 12);
         Ui.Box(g, new(on ? 275 : 253, 107, 18, 18), on ? night : white, 9);
-        Add(row, host.ToggleStartup);
+        Add(row, toggle);
     }
 
     public void PaintMenu(Graphics g, string? previewPage = null)
@@ -266,7 +264,12 @@ internal sealed partial class PetMenu : Layer
         RectangleF x = new(278, 17, 32, 32);
         Ui.Box(g, x, x.Contains(mouse) ? Ui.C("554A5A") : tile, 10);
         Ui.Label(g, "×", title, white, x, true); Add(x, Hide);
-        if (page == "settings") DrawStartup(g);
+        if (page == "settings")
+            DrawSwitch(g, "light", T("boot"), host.Startup.Error != null ? T("boot.error") : host.Startup.Enabled ? T("boot.on") : T("boot.off"),
+                host.Startup.Enabled, host.ToggleStartup);
+        else if (page == "roam")
+            DrawSwitch(g, "spark", T("roam.auto"), S.User.ExploreMode < 2 && S.User.AutonomousActivities ? T("roam.auto.paused") : T("roam.auto.hint"),
+                S.User.AutonomousActivities, host.ToggleAutonomy);
         else DrawStatus(g);
         var cards = Cards();
         if (offset >= cards.Count) offset = 0;

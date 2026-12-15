@@ -144,6 +144,8 @@ internal sealed partial class Scene
         var state = g.Save();
         // Dangling feet and tail must never steal the title bar or resize grip.
         g.SetClip(Desk);
+        if (Crossing)
+            foreach (var display in displays) g.SetClip(display.Work, CombineMode.Union);
         if (Support != null) g.SetClip(Rectangle.FromLTRB(area.Left, area.Top, area.Right, Math.Max(area.Top, (int)Y - 5)), CombineMode.Intersect);
         var center = pose.At(96, 104);
         g.TranslateTransform(center.X, center.Y);

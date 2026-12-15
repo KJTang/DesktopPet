@@ -51,8 +51,16 @@ The animation above uses an illustrative window frame. For an easy first jump, m
 
 <p align="center">
   <img src="docs/en-explore.png" alt="Jump, climb, sit, look down, return to ground and motion preview" width="306">
-  <img src="docs/en-roam.png" alt="Exploration mode, wall climbing, ledges and play-area contrast" width="306">
+  <img src="docs/en-roam.png" alt="Autonomous activities, exploration mode, climbing, ledges and click settings" width="306">
 </p>
+
+**Autonomous activities are on by default.** Toggle them in **Settings → Exploration** or the tray menu. Turning them off stops spontaneous movement and random performances. Manual commands, care reminders and automatic sleep still work.
+
+In Standard or Active mode, an idle pet can take a short walk after about eight seconds, even with a stationary pointer and no suitable windows. Hungry or sad pets walk more slowly. A care cue may play first. Move the pointer across the desktop for a chase or pause above the pet's head for a wave. On longer outings, your pet prefers to climb or jump onto the active window and settle on the ledge. Leave space above the window and beside its left edge. Manual placement gives your pet at least a minute to stay put.
+
+**Multiple monitors work by default.** Keep the pointer in another monitor's work area for about 1.5 seconds. An idle pet can walk across shared edges, take a route through intermediate displays, or climb and descend between stacked screens. If the screens only touch at a corner or no path fits, the pet reappears at a safe spot on the destination screen. After arrival it waits 12 seconds in Standard mode or 6 seconds in Active before crossing again. Choose Manual to keep travel under your control.
+
+Focus, position lock, click-through, meals, games, sleep and scheduled activities prevent new chases and visits. These interactions grant no care rewards. Route selection uses pointer position, window geometry and foreground status. Window titles and contents stay private.
 
 **Play without clicking through.** When you choose food or a game, four corner marks show the local play area. Empty space inside, including the middle of a ring, catches clicks without awarding points. Right-click inside to stop. The rest of your desktop stays usable. See the [window and input guide](docs/WINDOWS.md) for gestures, settings, and limitations.
 
@@ -71,7 +79,9 @@ The animation above uses an illustrative window frame. For an easy first jump, m
 
 ## Life on your desktop
 
-Mochi has 37 animations across 275 frames. Watch for a hungry glance, a playful hop, or a sleepy stretch. Fullness, mood, and energy appear in the menu only. Each pet keeps its own stats, and they stay unchanged while the app is closed.
+Mochi has 37 animations across 275 frames. Watch for a hungry glance, a playful hop, or a sleepy stretch. Each pet keeps its own stats, and they stay unchanged while the app is closed.
+
+**Hover over a care icon beside your pet** to see the current value, which actions are affected, and how to recover. A bowl indicates hunger, a broken heart indicates low mood, and a moon indicates fatigue or an automatic nap. Multiple icons can appear together and clear independently. Both the icons and their tips let clicks pass through. [See Mochi’s fatigue tooltip](docs/en-status.png).
 
 <p align="center">
   <img src="docs/en-home.png" alt="Pet menu with fullness, mood, energy, and six activity buttons" width="306">

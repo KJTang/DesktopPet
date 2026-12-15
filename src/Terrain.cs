@@ -23,6 +23,8 @@ internal sealed class Terrain
     public List<Ledge> Ledges { get; } = [];
     public List<Wall> Walls { get; } = [];
     public List<Rectangle> Controls { get; } = [];
+    public WindowFace? Foreground { get; private set; }
+    public WindowFace? ActiveWindow { get; private set; }
 
     static List<(int l, int r)> Cut(int left, int right, IEnumerable<(int l, int r)> masks)
     {
@@ -38,15 +40,17 @@ internal sealed class Terrain
         return pieces;
     }
 
-    public void Rebuild(Rectangle desk, int size, IReadOnlyList<WindowFace> windows, IEnumerable<Rectangle> neighbors)
+    public void Rebuild(Rectangle desk, int size, IReadOnlyList<WindowFace> windows, IEnumerable<Rectangle> neighbors, nint foreground = 0)
     {
         Ledges.Clear(); Walls.Clear(); Controls.Clear();
+        Foreground = ActiveWindow = null;
         int half = (int)Math.Ceiling(size * .49), rise = (int)(size * 1.08) + 5;
         int clearance = (int)(size * .9);
         var above = new List<Rectangle>();
         foreach (var w in windows)
         {
             Rectangle b = w.Bounds;
+            if (w.CanStand && w.Id == foreground && foreground != 0) ActiveWindow = w;
             if (!b.IntersectsWith(desk)) continue;
             int y = b.Top;
             if (w.Buttons > 0) Controls.Add(new Rectangle(b.Right - w.Buttons, y, w.Buttons, Math.Max(32, w.Buttons / 4)));
@@ -59,6 +63,7 @@ internal sealed class Terrain
                     if (z - a < 2 * half + 8) continue;
                     var ledge = new Ledge(w, a + half, z - half);
                     Ledges.Add(ledge);
+                    if (w.Id == foreground && foreground != 0) Foreground = w;
                     void Side(int x, bool right)
                     {
                         int side = right ? x - clearance : x + clearance;
@@ -93,7 +98,8 @@ internal sealed class Terrain
     {
         var screens = Screen.AllScreens;
         var current = Screen.FromRectangle(desk);
-        Rebuild(desk, size, faces ?? Windows(), screens.Where(s => s.DeviceName != current.DeviceName).Select(s => s.Bounds));
+        Rebuild(desk, size, faces ?? Windows(), screens.Where(s => s.DeviceName != current.DeviceName).Select(s => s.Bounds),
+            Layer.GetForegroundWindow());
     }
 
     internal static List<WindowFace> Windows()

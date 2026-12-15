@@ -23,7 +23,7 @@ internal sealed class Desktop : Layer
     readonly EventWaitHandle? recall;
     Icon? animal;
     readonly ContextMenuStrip trayMenu = new();
-    readonly ToolStripMenuItem through = new(), focus = new(), languages = new();
+    readonly ToolStripMenuItem through = new(), focus = new(), autonomy = new(), languages = new();
     readonly Dictionary<ToolStripItem, string> trayKeys = new();
     Font? trayFont;
     double previous, refresh, saveAt, menuAt;
@@ -56,10 +56,16 @@ internal sealed class Desktop : Layer
         trayKeys.Add(through, "through"); trayKeys.Add(focus, "focus"); trayKeys.Add(languages, "language");
         trayMenu.Items.Add(through); through.Click += (_, _) => ToggleThrough();
         trayMenu.Items.Add(focus); focus.Click += (_, _) => { profile.Focus = !profile.Focus; OptionsChanged(); };
+        trayKeys.Add(autonomy, "roam.auto");
+        trayMenu.Items.Add(autonomy); autonomy.Click += (_, _) => ToggleAutonomy();
         trayMenu.Items.Add(languages);
         foreach (var choice in Locale.Choices)
             languages.DropDownItems.Add(new ToolStripMenuItem(Locale.Native(choice), null, (_, _) => ChangeLanguage(choice)) { Tag = choice });
-        trayMenu.Opening += (_, _) => { focus.Checked = profile.Focus; through.Checked = PassThrough; menu.Hide(); };
+        trayMenu.Opening += (_, _) =>
+        {
+            focus.Checked = profile.Focus; through.Checked = PassThrough;
+            autonomy.Checked = profile.AutonomousActivities; menu.Hide();
+        };
         trayMenu.Items.Add(new ToolStripSeparator());
         Add("tray.folder", Browse);
         Add("tray.reload", Reload);
@@ -195,6 +201,11 @@ internal sealed class Desktop : Layer
     {
         World.ReconcileSettings(); World.Save(); scanAt = 0;
     }
+    public void ToggleAutonomy()
+    {
+        profile.AutonomousActivities = !profile.AutonomousActivities;
+        OptionsChanged();
+    }
     public void Zoom(int delta)
     {
         if (World.Tracking && !World.HasWindow) return;
@@ -246,7 +257,7 @@ internal sealed class Desktop : Layer
         profile.Pet = pet.Id;
         World = new(profile, pet, World.Desk);
         World.PointerDisabled = PassThrough;
-        scanAt = 0;
+        scanAt = refresh = 0;
         World.Step(clock.Elapsed.TotalSeconds, 0, Cursor.Position, true, true);
         World.Once("wave"); World.Say(pet.DisplayName + "  ·  " + World.Tag);
         World.Save(); ChangeIcon();
@@ -274,7 +285,9 @@ internal sealed class Desktop : Layer
             if (recall?.WaitOne(0) == true) Recall();
             if (!World.Dragging)
             {
-                var monitor = Screen.FromPoint(new Point((int)World.X, (int)World.Y - 1));
+                World.SetDisplays(DisplayArea.Current());
+                var monitor = World.Crossing ? Screen.FromRectangle(World.Desk) :
+                    Screen.FromPoint(new Point((int)Math.Floor(World.X), (int)World.Y - 1));
                 if (World.Desk != monitor.WorkingArea)
                 {
                     World.Desk = monitor.WorkingArea; scanAt = 0;
@@ -317,9 +330,11 @@ internal sealed class Desktop : Layer
         if (now >= scanAt && profile.ExploreMode > 0 && !profile.Locked)
         {
             World.ScanSurfaces();
-            scanAt = now + (World.Tracking || World.Held ? .034 : World.Busy ? .25 : .70);
+            scanAt = now + (World.Crossing ? .25 : World.Tracking || World.Held ? .034 : World.Busy ? .25 : .70);
         }
-        World.Step(now, dt, mouse, menu.Visible, wasHidden);
+        var previousDesk = World.Desk;
+        World.Step(now, dt, mouse, menu.Visible || trayMenu.Visible, wasHidden);
+        if (previousDesk != World.Desk) scanAt = refresh = 0;
         if (now >= saveAt && !World.Held && !World.Air) { World.Save(); saveAt = now + 15; }
         RenderLayers();
         timer.Interval = World.Moving ? 16 : menu.Visible ? 42 : World.HasWindow ? 35 : World.Sleeping ? 115 : profile.Focus ? 85 : 55;

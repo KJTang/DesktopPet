@@ -49,6 +49,7 @@ internal sealed class Profile
     public bool Focus { get; set; }
     public bool Locked { get; set; }
     public bool HideFull { get; set; } = true;
+    public bool AutonomousActivities { get; set; } = true;
     public int ExploreMode { get; set; } = 2;
     public bool Walls { get; set; } = true;
     public bool Ledges { get; set; } = true;

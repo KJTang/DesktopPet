@@ -98,6 +98,8 @@ internal static class ExploreChecks
         Wait(83);
         test(s.HasWindow && s.Care.Gains.Count == 0 && s.Care.Costs.Count == 0, "autonomous jump with no care reward or cost");
         pet.Exploration = config;
+        CheckUnattended(pet, desk, test);
+        CheckAutonomy(pet, desk, test);
         foreach (int width in new[] { 80, 128, 256 }) foreach (float dpi in new[] { 1, 1.25f, 1.5f, 2 })
         {
             s = new(new Profile { Size = width, X = -540, ExploreMode = 1 }, pet, new Rectangle(-1440, 0, 1440, 940));
@@ -135,5 +137,261 @@ internal static class ExploreChecks
         test(s.Score == 1 && s.PlayArea == fixedZone, "double-click settles once, area stable between rings");
         Wait(31);
         test(!s.Busy, "idle game releases input zone");
+    }
+
+    static void CheckUnattended(Pet pet, Rectangle desk, Action<bool, string> test)
+    {
+        // Use the real pack and the same conditions as a long-running session.
+        // A previous care cue can still be cooling down when the pet is idle.
+        Scene Fresh()
+        {
+            var scene = new Scene(new Profile { X = desk.Right - 175 }, pet, desk);
+            scene.Care.Change(-43, -16, -17);
+            scene.Care.CueDelay = 600;
+            return scene;
+        }
+        static void Wait(Scene s, Point p, int ticks)
+        {
+            for (int i = 0; i < ticks; i++) s.Step(s.Now + .02, .02f, p);
+        }
+        var s = Fresh();
+        var away = new Point(100, 240);
+        float initial = s.X;
+        Wait(s, away, 395);
+        test(s.X == initial && s.Care.Hungry && s.Care.Feeling == "sad", "unattended pet waits for idle threshold");
+        Wait(s, away, 60);
+        test(s.Action == "run" && initial - s.X is > 60 and < 100, "hungry and sad pet takes a gentle walk without pointer motion");
+        Wait(s, new(600, 240), 5);
+        test(s.Exploring && !s.Right, "pointer pursuit can take over a gentle walk");
+        Wait(s, away, 4400);
+        test(s.Care.Gains.Count == 0 && s.Care.Costs.Count == 0 && s.Care.LastTouch == null &&
+            s.Care.Mood == 24 && s.Care.Fullness < 29 && s.Care.Energy < 58, "unattended activity preserves care rules");
+
+        s = Fresh();
+        Wait(s, Point.Round(s.Current.At(pet.Head[0], pet.Head[1])), 550);
+        test(s.X != initial, "a stationary pointer over the head does not reset the idle clock");
+        s = Fresh();
+        s.Care.CueDelay = 0;
+        Wait(s, away, 700);
+        test(s.X != initial && s.Care.CueDelay > 0, "a care cue can play before the first walk");
+        s = Fresh();
+        s.SetDisplays([new(desk, desk), new(new(-1280, 6, 1280, 760), new(-1280, 6, 1280, 760))]);
+        Wait(s, new(-700, 180), 800);
+        test(s.Desk.Left < 0 && s.X < 0, "hungry and sad pet reaches a stationary pointer's screen");
+        s = Fresh(); s.User.AutonomousActivities = false;
+        Wait(s, away, 4500);
+        test(s.X == initial && s.Action == "idle", "disabled autonomy suppresses scheduled walks");
+        s = Fresh(); s.Care.Change(0, 0, -40);
+        Wait(s, away, 550);
+        test(s.Sleeping && s.X == initial, "sleep takes priority over unattended walks");
+    }
+
+    static void CheckAutonomy(Pet pet, Rectangle desk, Action<bool, string> test)
+    {
+        var actions = pet.IdleActions;
+        var options = pet.Exploration;
+        // Remove random walks and choices so the simulated pointer is the only cue.
+        pet.IdleActions = ["watch"];
+        pet.Exploration = new() { Activity = 1, Behaviors = new() { ["jumpWindow"] = 0 } };
+        try
+        {
+            Scene Fresh() => new(new Profile { X = 540 }, pet, desk);
+            var s = Fresh();
+            void Wait(int ticks, int x = 80, int y = 210, bool menu = false)
+            {
+                for (int i = 0; i < ticks; i++) s.Step(s.Now + .02, .02f, new(x, y), menu);
+            }
+            void Chase()
+            {
+                Wait(450);
+                test(s.X == 540 && !s.Exploring, "stationary pointer does not attract pet");
+                Wait(25, 1100);
+                test(s.X > 610 && s.Right && s.Action == "run" && s.Exploring, "idle pet chases moving pointer");
+            }
+            Chase();
+            Wait(60, 330, 710);
+            test(!s.Right && !s.Exploring && s.X > 330 + s.BodyPadding + s.User.Size / 2 && s.X < 460 &&
+                s.Action == "curious", "chase reverses and stops short of the pointer");
+            float stopped = s.X;
+            Wait(120, 1040);
+            test(s.X == stopped && s.Care.Gains.Count == 0 && s.Care.Costs.Count == 0 && s.Care.LastTouch == null,
+                "pointer response cools down without settling a game or touch");
+            s = Fresh(); Chase();
+            s.ExternalPress = true; stopped = s.X; Wait(5, 1000);
+            test(!s.Exploring && stopped == s.X, "external press interrupts pursuit before the next step");
+            s = Fresh(); Chase();
+            s.User.AutonomousActivities = false; s.ReconcileSettings();
+            stopped = s.X; Wait(120, 300);
+            test(!s.Exploring && stopped == s.X && s.Action == "idle", "turning off autonomy stops pursuit immediately");
+            s = Fresh(); Wait(450); Wait(28, 600, 540);
+            test(s.Right && s.Action == "wave" && s.X == 540 && s.Care.Gains.Count == 0, "pause above head prompts a wave");
+            s.User.AutonomousActivities = false; s.ReconcileSettings();
+            test(s.Action == "idle", "switch stops spontaneous wave");
+            s.Preview("wave"); Wait(4);
+            test(s.Action == "wave", "switch preserves explicit preview of same motion");
+            s = Fresh(); Wait(455, menu: true); Wait(100, 1100); Wait(120);
+            test(s.X == 540 && !s.Exploring, "menu interaction restarts idle delay");
+            s = Fresh(); Chase(); Wait(1, -10);
+            test(!s.Exploring, "pointer leaving work area ends pursuit");
+
+            var near = new WindowFace(41, new(410, 575, 270, 185), true, 0, 7);
+            var active = new WindowFace(42, new(810, 350, 450, 410), true, 154, 8);
+            void Map(nint id) => s.Map.Rebuild(desk, 128, [near, active], [], id);
+            void Climb()
+            {
+                s = Fresh(); Map(active.Id);
+                for (int i = 0; i < 4100 && !s.OnWall; i++) Wait(1);
+                test(s.OnWall && s.X > 740 && s.Right, "exposed foreground wall preferred over nearer window and screen");
+            }
+            Climb(); Wait(470);
+            test(s.Support?.Face == active && s.Sitting && s.Care.Gains.Count == 0 && s.Care.Costs.Count == 0,
+                "foreground climb ends with a seat and no care settlement");
+            Climb(); Wait(50); Map(near.Id); Wait(90);
+            test(!s.Tracking && s.Y == desk.Bottom, "foreground change during ascent returns to ground");
+            Climb(); Wait(50); s.User.AutonomousActivities = false; s.ReconcileSettings(); Wait(90);
+            test(!s.Tracking && s.Y == desk.Bottom, "disable mid-climb leaves no suspended pet");
+            s = Fresh(); s.User.AutonomousActivities = false; Map(active.Id);
+            Wait(450); Wait(4000, 1100);
+            test(s.X == 540 && !s.Tracking && s.Action == "idle", "master switch suppresses idle actions and travel");
+            s.Command("jump"); Wait(125);
+            test(s.Support?.Face == near, "manual jump still works with autonomous activities disabled");
+            s = Fresh(); s.User.ExploreMode = 1; Map(active.Id); Wait(450); Wait(4000, 1100);
+            test(s.X == 540 && !s.Tracking, "manual mode suppresses cursor pursuit and foreground visits");
+            s = Fresh(); s.User.Walls = false;
+            pet.Exploration.Behaviors["jumpWindow"] = 100;
+            var low = active with { Bounds = new(810, 595, 450, 165) };
+            s.Map.Rebuild(desk, 128, [near, low], [], low.Id);
+            Wait(4200);
+            test(s.Support?.Face == low, "foreground jump fallback when climbing is off");
+            s.Map.Rebuild(desk, 128, [near, low with { CanStand = false }], [], low.Id);
+            test(s.Map.Foreground == null, "unsuitable foreground has no visit target");
+            CheckDisplays(pet, test);
+        }
+        finally { pet.IdleActions = actions; pet.Exploration = options; }
+    }
+
+    static void CheckDisplays(Pet pet, Action<bool, string> test)
+    {
+        static DisplayArea Monitor(int x, int y, int width, int height, int bar = 0) =>
+            new(new(x, y, width, height), new(x, y, width, height - bar));
+        static Point Center(DisplayArea d) => new(d.Work.Left + d.Work.Width / 2, d.Work.Top + d.Work.Height / 2);
+        Scene Fresh(DisplayArea start, params DisplayArea[] layout)
+        {
+            Scene scene = new(new Profile { X = start.Work.Right - 140 }, pet, start.Work);
+            scene.SetDisplays(layout);
+            return scene;
+        }
+        static void Wait(Scene s, Point p, int ticks)
+        {
+            for (int i = 0; i < ticks; i++) s.Step(s.Now + .02, .02f, p);
+        }
+        void Walk(string name, bool continuous, params DisplayArea[] path)
+        {
+            var s = Fresh(path[0], path.Reverse().ToArray());
+            var p = Center(path[^1]);
+            var seen = new List<Rectangle> { s.Desk };
+            bool smooth = true;
+            Wait(s, p, 405);
+            for (int i = 0; i < 3000 && s.Crossing; i++)
+            {
+                var old = new PointF(s.X, s.Y);
+                Wait(s, p, 1);
+                smooth &= Math.Abs(s.X - old.X) < 10 && Math.Abs(s.Y - old.Y) < 10;
+                if (s.Desk != seen[^1]) seen.Add(s.Desk);
+            }
+            test(!s.Crossing && s.Y == path[^1].Work.Bottom && path[^1].Work.Contains((int)s.X, (int)s.Y - 1) &&
+                seen.SequenceEqual(path.Select(d => d.Work)) && smooth == continuous &&
+                s.Care.Gains.Count == 0 && s.Care.Costs.Count == 0, $"screen walk {name}");
+        }
+        var main = Monitor(0, 0, 2560, 1440, 48);
+        var left = Monitor(-2560, 6, 2560, 1440, 48);
+        var portrait = Monitor(2560, -580, 1080, 1920, 80);
+        var top = Monitor(2800, -1780, 1920, 1200, 32);
+        Walk("offset left, negative origin", true, main, left);
+        Walk("offset right", true, left, main);
+        Walk("four monitors via landscape and portrait", true, left, main, portrait, top);
+        Walk("down, then across two seams", true, top, portrait, main, left);
+        Walk("corner only", false, main, Monitor(-900, -900, 900, 900));
+        Walk("virtual gap", false, main, Monitor(3000, 0, 1024, 768));
+        Walk("L shape avoids empty quadrant", true, left, main, Monitor(0, -1080, 1920, 1080));
+        var sideBar = new DisplayArea(new(2560, 0, 1600, 1200), new(2620, 0, 1540, 1200));
+        Walk("side taskbar", true, main, sideBar);
+        var seam = Fresh(main, left, main);
+        for (int i = 0; i < 750 && seam.X > 5; i++) Wait(seam, Center(left), 1);
+        var bounds = seam.BodyBounds();
+        using (var mask = new Bitmap(bounds.Width, bounds.Height))
+        {
+            using var g = Graphics.FromImage(mask);
+            seam.PaintInput(g, bounds, Rectangle.Empty);
+            bool Hit(int x, int y) => mask.GetPixel(x - bounds.Left, y - bounds.Top).A > 0;
+            int feet = main.Work.Bottom;
+            test(seam.Crossing && Enumerable.Range(feet - 110, 105).Any(y => Hit(-5, y) && Hit(5, y)) &&
+                !Hit(5, feet + 1) && !Hit(-5, left.Work.Bottom + 1), "seam accepts both body halves but excludes each taskbar");
+        }
+        seam.Press(new(0, main.Work.Bottom - 50));
+        test(seam.Held && !seam.Crossing, "press takes control during a crossing");
+        var s = Fresh(main, left, main);
+        Wait(s, Center(main), 450); Wait(s, new(110, 200), 10);
+        test(s.Action == "run" && !s.Crossing, "local chase starts before seam");
+        Wait(s, Center(left), 1);
+        test(s.Crossing, "ongoing chase can cross a monitor boundary");
+        Wait(s, Center(left), 300);
+        test(s.Desk == left.Work && s.X < -100, "chase continues after crossing");
+        s = Fresh(main, main, left);
+        Wait(s, Center(left), 450);
+        s.SetDisplays([main]);
+        test(!s.Crossing && s.Desk == main.Work && s.Y == main.Work.Bottom, "destination unplugged while walking");
+        s = Fresh(main, main, left);
+        Wait(s, Center(left), 450);
+        s.SetDisplays([left]);
+        test(!s.Crossing && left.Work.Contains((int)s.X, (int)s.Y - 1), "source unplugged while walking");
+        s = Fresh(main, main, left); Wait(s, Center(left), 450);
+        s.User.AutonomousActivities = false; s.ReconcileSettings();
+        var stopped = s.X;
+        Wait(s, Center(left), 400);
+        test(!s.Crossing && s.X == stopped && s.Desk == main.Work, "master switch stops cross-screen travel");
+        s = Fresh(main, main, left);
+        s.User.ExploreMode = 1; Wait(s, Center(left), 600);
+        test(!s.Crossing && s.Desk == main.Work, "manual mode prevents crossing");
+        s = Fresh(main, main, left);
+        Wait(s, Center(main), 450); Wait(s, Center(left), 40);
+        test(!s.Crossing, "brief pointer visit does not start a trip");
+        Wait(s, Center(left), 50); s.ExternalPress = true;
+        Wait(s, Center(left), 1);
+        test(!s.Crossing && s.Desk == main.Work, "external drag interrupts a screen walk");
+        s = Fresh(portrait, portrait, top);
+        Wait(s, Center(top), 480);
+        test(s.Crossing && s.Action == "climb", "stacked route uses climbing animation");
+        s.User.Focus = true; s.ReconcileSettings(); Wait(s, Center(top), 120);
+        test(!s.Tracking && s.Y == portrait.Work.Bottom, "focus during vertical transit lands safely");
+        s = Fresh(main, main, left);
+        var face = new WindowFace(56, new(-850, 1230, 800, 160), true, 154, 99);
+        void Scan() => s.Map.Rebuild(s.Desk, s.User.Size, [face], [], face.Id);
+        Scan();
+        for (int i = 0; i < 4500 && !s.HasWindow; i++)
+        {
+            var desk = s.Desk;
+            Wait(s, Center(main), 1);
+            if (s.Desk != desk) Scan();
+        }
+        test(s.Desk == left.Work && s.Support?.Face == face, "keyboard focus leads to remote foreground ledge");
+    }
+
+    // Exercise the live topology with isolated scenes and synthetic points only.
+    public static void CheckDesktopLayout(Pet pet, Action<bool, string> test)
+    {
+        var layout = DisplayArea.Current().Where(d => d.Fits(128)).Distinct().ToArray();
+        foreach (var start in layout)
+        foreach (var end in layout)
+        {
+            if (start.Work == end.Work) continue;
+            var s = new Scene(new Profile(), pet, start.Work);
+            s.SetDisplays(layout);
+            var p = new Point(end.Work.Left + end.Work.Width / 2, end.Work.Top + end.Work.Height / 2);
+            for (int i = 0; i < 6000 && (s.Desk != end.Work || s.Crossing); i++)
+                s.Step(s.Now + .04, .04f, p);
+            test(s.Desk == end.Work && !s.Crossing && s.Y == end.Work.Bottom,
+                $"live display layout {start.Work} to {end.Work}");
+        }
     }
 }

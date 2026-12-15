@@ -4,7 +4,7 @@ internal sealed partial class Scene
 {
     public readonly Terrain Map = new();
     public Ledge? Support { get; private set; }
-    enum Route { Free, Approach, Load, Leap, Launch, Grip, Ascend, Pause, Hang, Peek, Pull, Slide, Kick, Sit, Seated, Rise, Look, Balance, Lost }
+    enum Route { Free, Chase, Cross, Approach, Load, Leap, Launch, Grip, Ascend, Pause, Hang, Peek, Pull, Slide, Kick, Sit, Seated, Rise, Look, Balance, Lost }
     Route route;
     Ledge? destination, second, snap;
     Wall? climbing, wallHint;
@@ -32,7 +32,8 @@ internal sealed partial class Scene
         }
         Map.Scan(Desk, User.Size, faces);
     }
-    public bool TravelLocked => route is Route.Load or Route.Leap or Route.Launch or Route.Pull or Route.Kick or Route.Lost;
+    public bool TravelLocked => route is Route.Load or Route.Leap or Route.Launch or Route.Pull or Route.Kick or Route.Lost ||
+        Crossing && Y < Desk.Bottom;
     public bool Sitting => route is Route.Seated or Route.Sit;
     public bool InTransit => route != Route.Free && route != Route.Seated;
     public bool Exploring => route != Route.Free;
@@ -75,7 +76,9 @@ internal sealed partial class Scene
     }
     public void StandStill()
     {
+        if (Crossing) { steps.Clear(); Clamp(); }
         route = Route.Free; destination = second = snap = null; climbing = wallHint = null; sittingAfter = false;
+        visiting = null;
         manual = false; walkUntil = 0;
         if (!Busy && !Sleeping) Loop(Task?.Animation ?? "idle");
         decision = Now + 8;
@@ -91,17 +94,14 @@ internal sealed partial class Scene
         {
             Detach(); Air = false; vx = vy = 0; Clamp();
         }
-        else if ((!CanStand && Support != null) || (OnWall && !CanClimb) || User.ExploreMode == 0 || (User.Focus && Exploring && !manual))
+        else if ((!CanStand && Support != null) || (OnWall && !CanClimb) || User.ExploreMode == 0)
         {
             bool suspended = Support == null && Y < Desk.Bottom;
             if (!CanStand) Support = null;
             StandStill();
             if (Support == null && (suspended || Y < Desk.Bottom)) Drop();
         }
-        else if (User.ExploreMode <= 1 && !manual && Exploring)
-        {
-            StandStill(); if (Support == null && Y < Desk.Bottom) Drop();
-        }
+        else if (!AllowTravel) StopAutonomy();
     }
     void Bind(Ledge edge, float x)
     {
@@ -230,10 +230,12 @@ internal sealed partial class Scene
         highest = w.ScreenEdge ? Math.Max(w.Top + User.Size * 1.2f, Y - User.Size * 2.5f) : w.Top + GripY;
         origin = new(X, Y); SetRoute(Route.Grip, "wall_grab", .32);
     }
-    bool Climb()
+    bool Climb(WindowFace? target = null)
     {
         if (!CanClimb) return false;
-        var options = Map.Walls.Where(w => Allowed(w) && OnSurface(Math.Clamp(WallCenter(w), Desk.Left + User.Size * .5f, Desk.Right - User.Size * .5f))
+        var options = Map.Walls.Where(w => (target == null || w.Exit?.Same(target.Value) == true) &&
+            (Y <= w.Bottom + 4 || Pet.Exploration.CanJump) &&
+            Allowed(w) && OnSurface(Math.Clamp(WallCenter(w), Desk.Left + User.Size * .5f, Desk.Right - User.Size * .5f))
             && Y <= w.Bottom + MaxRise && Y > w.Top + User.Size * 1.1f && (Support == null || w.Exit?.Face.Id != Support.Value.Face.Id))
             .OrderBy(w => Math.Abs(WallCenter(w) - X) + (w.ScreenEdge ? 0 : User.Size * .15f)).ToArray();
         if (options.Length == 0) return false;
@@ -248,7 +250,7 @@ internal sealed partial class Scene
     bool Reachable(Ledge edge, float fromY, float fromX) =>
         fromY - edge.Y <= MaxRise && edge.Y - fromY <= User.Size * 3 && Math.Abs(edge.Nearest(fromX) - fromX) <= Reach;
     float ApproachX(Ledge edge) => Support?.Nearest(edge.Nearest(X)) ?? edge.Nearest(X);
-    bool PlanJump()
+    bool PlanJump(WindowFace? window = null)
     {
         if (!CanStand || !Pet.Exploration.CanJump) return false;
         var ordered = Map.Ledges.Where(s => Support?.Face.Id != s.Face.Id)
@@ -256,6 +258,7 @@ internal sealed partial class Scene
                 + (s.Face.Id == previousWindow ? User.Size : 0)).ToArray();
         foreach (var target in ordered)
         {
+            if (window is { } face && !target.Same(face)) continue;
             if (Reachable(target, Y, ApproachX(target)))
             {
                 StartJump(target); return true;
@@ -314,7 +317,7 @@ internal sealed partial class Scene
         }
         bool auto = !manual;
         StandStill(); Once("land"); placedUntil = Now + (auto ? 8 : 60);
-        if (auto && CanSit) sittingAfter = true;
+        if (auto && CanSit && Pet.Exploration.Behaviors.GetValueOrDefault("sitOnEdge", 40) > 0) sittingAfter = true;
     }
     void Sit(bool byHand, bool look = false)
     {
@@ -343,11 +346,9 @@ internal sealed partial class Scene
     }
     void Autonomous(Point p)
     {
-        if (User.ExploreMode < 2 || User.Focus || User.Locked || ExternalPress || PointerDisabled ||
-           Now < quietUntil || Now < placedUntil || Now < nextTrip || Now - stableAt < 1 || Dist(p, new(X, Y)) < User.Size * 1.3f) return;
+        if (!ReadyToRoam || Care.Tired || Now < nextTrip || Dist(p, new(X, Y)) < User.Size * 1.3f) return;
         var opts = Pet.Exploration;
         nextTrip = Now + 25;
-        if (Care.Tired || Care.Hungry || Care.Feeling == "sad" || opts.Activity == 0) return;
         while (trips.TryPeek(out double stamp) && stamp <= Now - 600) trips.Dequeue();
         if (trips.Count >= (User.ExploreMode == 3 ? 4 : 2)) return;
         if (rng.NextDouble() > opts.Activity + (Care.Feeling == "happy" ? .2 : 0)) return;
@@ -361,18 +362,36 @@ internal sealed partial class Scene
         Option("climbWall", 20, CanClimb && Map.Walls.Count > 0);
         Option("sitOnEdge", 40, Support != null && CanSit);
         Option("lookDown", 10, Support != null);
-        foreach (var choice in choices.OrderByDescending(c => c.rank))
+        var ranked = choices.OrderByDescending(c => c.rank).ToArray();
+        // Keep the pack's action weights, but try routes to the user's window first.
+        if (Map.Foreground is { } active && Now - foregroundSince >= 2 && CanStand)
+        {
+            foreach (var choice in ranked)
+            {
+                if (!TryTrip(choice.key, active)) continue;
+                visiting = foreground;
+                return;
+            }
+        }
+        foreach (var choice in ranked)
+            if (TryTrip(choice.key, null)) return;
+
+        bool TryTrip(string key, WindowFace? window)
         {
             manual = false;
-            switch (choice.key)
+            switch (key)
             {
-                case "jumpWindow": if (!PlanJump()) continue; break;
-                case "climbWall": if (!Climb()) continue; break;
-                default: Sit(false, choice.key == "lookDown"); break;
+                case "jumpWindow": if (!PlanJump(window)) return false; break;
+                case "climbWall": if (!Climb(window)) return false; break;
+                default:
+                    if (window is { } face && Support?.Same(face) != true) return false;
+                    Right = p.X > X;
+                    Sit(false, key == "lookDown");
+                    break;
             }
-            memory.Enqueue(choice.key); if (memory.Count > 3) memory.Dequeue();
+            memory.Enqueue(key); if (memory.Count > 3) memory.Dequeue();
             trips.Enqueue(Now); nextTrip = Now + (User.ExploreMode == 3 ? rng.Next(75, 161) : rng.Next(180, 361));
-            return;
+            return true;
         }
     }
 }

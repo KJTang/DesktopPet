@@ -2,6 +2,8 @@
 
 Right-click your pet and select **fullness**, **mood**, or **energy**. The three meters run left to right. Select the same meter again to return home. The details show what changed and offer shortcuts to food, games, or rest. Desktop animations convey how your pet feels without showing a status bar.
 
+When your pet settles, hover over the bowl, broken heart or moon to see the effect and recovery advice. The icons share the same rules as the meters. Hunger, low mood and fatigue slow walks and chases by 25% in total, even when several apply. Fatigue also pauses spontaneous climbs and ledge jumps. At 20 energy or less autonomous travel stops. The moon stays visible through an automatic nap until your pet wakes. Icons step aside during movement, menus, feeding, games and motion previews. They never capture clicks or award care points.
+
 ## A first day together
 
 A new pet starts with **72 fullness, 40 mood, and 75 energy**. It feels calm but a little shy. The first 90 minutes are a settling-in period. Try a gentle stroke and finish a game. Those two actions can raise mood by four points. Playing again still animates the pet even if the hour’s reward has been spent.

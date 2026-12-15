@@ -87,7 +87,7 @@ internal class Layer : Form
     [DllImport("user32.dll")] static extern int GetWindowLong(nint hwnd, int index);
     [DllImport("user32.dll")] static extern int SetWindowLong(nint hwnd, int index, int style);
     [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int key);
-    [DllImport("user32.dll")] static extern nint GetForegroundWindow();
+    [DllImport("user32.dll")] internal static extern nint GetForegroundWindow();
     [DllImport("user32.dll")] static extern nint GetShellWindow();
     [DllImport("user32.dll")] static extern bool GetWindowRect(nint h, out Rectangle r);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(nint h, System.Text.StringBuilder str, int length);

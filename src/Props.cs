@@ -15,7 +15,7 @@ internal static class Props
     {
         Spark, Berry, Sugar, Toasted, Fish, Star, Yarn, Light, Ring, Frost, Caramel,
         Scroll, Lamp, Book, Books, Heart, Snow, Dot, Zzz, Note, Question, Happy,
-        Puff, Pointer, Moon, Bowl, Home, Ball, Badge, Gear, Feather, Paw, Pudding
+        Puff, Pointer, Moon, Bowl, Home, Ball, Badge, Gear, Feather, Paw, Pudding, BrokenHeart
     }
 
     // Cache *source* pixels only. Arbitrary display sizes and mod ids cannot grow this cache.
@@ -82,6 +82,10 @@ internal static class Props
                 case Item.Book: Book(); break;
                 case Item.Books: Stack(); break;
                 case Item.Heart: Heart(); break;
+                case Item.BrokenHeart:
+                    Heart();
+                    Poly(Ink, 11, 6, 8, 13, 12, 13, 10, 20, 16, 11, 12, 11, 15, 5);
+                    break;
                 case Item.Snow: Crystal(12, 12, 9, frame * Math.PI / 24); Edge(Navy); break;
                 case Item.Dot: Ember(); break;
                 case Item.Zzz: Snooze(); break;

@@ -80,6 +80,7 @@ internal static class Checks
             var desk = new Rectangle(0, 0, 1280, 720);
             CareChecks.Run(Expect, cat, desk);
             ExploreChecks.Run(lib.Pets.Single(p => p.Id == Data.DefaultPet), Expect, dest);
+            if (live) ExploreChecks.CheckDesktopLayout(lib.Pets.Single(p => p.Id == Data.DefaultPet), Expect);
             PointerChecks.Run(Expect, lib.Pets.Single(p => p.Id == Data.DefaultPet), dest);
             foreach (string condition in new[] { "hungry", "happy", "sad", "tired" })
             {
@@ -217,12 +218,17 @@ internal static class Checks
             using var host = new Desktop(lib, new Profile { HideFull = false });
             using var pm = new PetMenu(host);
             Locale.ValidateTables();
+            StatusChecks.Run(host.World.Pet, Expect, dest);
             Expect(Locale.Resolve("auto", "ja-JP") == "ja" && Locale.Resolve("auto", "zh-CN") == "zh-Hans" &&
                 Locale.Resolve("auto", "fr-FR") == "en", "system language and fallback");
             var legacyPet = new Pet { Name = "Original", Translations = new() { ["en"] = new() { ["Original"] = "Localized" } } };
             var originalPet = host.World.Pet;
             var originalState = host.World.Care;
             host.World.Activity(0);
+            host.ToggleAutonomy();
+            Expect(!Profile.Load().AutonomousActivities && host.World.Task != null && host.World.Care == originalState,
+                "autonomy toggle persists and preserves scheduled activity");
+            host.ToggleAutonomy();
             foreach (var code in new[] { "en", "ja", "zh-Hans" })
             {
                 host.ChangeLanguage(code);
@@ -277,6 +283,8 @@ internal static class Checks
             if (live)
             {
                 int i = 0;
+                float idleX = 0;
+                bool walked = false;
                 using var test = new System.Windows.Forms.Timer { Interval = 140 };
                 test.Tick += (_, _) =>
                 {
@@ -306,12 +314,25 @@ internal static class Checks
                             case 5: Expect(host.World.Pet.Id == "taro", "native rabbit selection"); host.SelectPet("sprig"); break;
                             case 6: Expect(host.World.Pet.Id == "sprig", "native dragon selection"); host.SelectPet(Data.DefaultPet); host.World.Offer(host.World.Pet.Foods[1]); break;
                             case 8: host.World.Play(fire.Games[0]); break;
-                            case 12: Expect(host.World.Busy, "native play"); test.Stop(); host.Close(); break;
+                            case 12:
+                                Expect(host.World.Busy, "native play");
+                                host.SelectPet(Data.DefaultPet);
+                                host.World.Care.Change(-43, -16, -17);
+                                host.World.Care.CueDelay = 600;
+                                idleX = host.World.X;
+                                break;
+                            case > 12:
+                                // Let the real desktop timer run without driving Scene.Step or the mouse.
+                                if (Math.Abs(host.World.X - idleX) < 40 && i < 150) break;
+                                walked = Math.Abs(host.World.X - idleX) >= 40 && host.World.Care.Hungry &&
+                                    host.World.Care.Feeling == "sad" && !host.World.Held;
+                                Expect(walked, $"native unattended movement at {host.World.Now:F1}s, dx={host.World.X - idleX:F0}");
+                                test.Stop(); host.Close(); break;
                         }
                     }
                     catch (Exception ex) { File.AppendAllText(report, ex.ToString()); test.Stop(); host.Close(); }
                 };
-                test.Start(); Application.Run(host); Expect(i == 12, "normal shutdown");
+                test.Start(); Application.Run(host); Expect(walked, "normal shutdown");
             }
             File.AppendAllText(report, "OK\n"); return 0;
         }

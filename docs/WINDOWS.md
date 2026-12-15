@@ -42,11 +42,26 @@ The corner marks enclose a **local play area**. The whole rectangle is protected
 
 ## Autonomy and limits
 
-Cycle the first setting to choose Off, Manual only, Standard (default), or Active. Other controls toggle wall climbing, window ledges, and the play-area outline. Standard allows up to two autonomous outings in ten minutes, with a typical three-to-six-minute cooldown. Active shortens the wait. A manual placement gives the pet at least a minute before autonomous travel. The pet may still react or settle in place.
+**Autonomous activities** is the top switch in **Settings → Exploration** and a check mark in the tray menu. It starts on, including for older profiles. Switching it off stops automatic trips, pointer responses and random idle actions. Manual commands, care cues and sleep remain available. The switch preserves your exploration mode.
 
-Focus suppresses new autonomous travel. Position lock detaches the pet and fixes its screen coordinates. Sleep, activities, pointer proximity, hunger, fatigue and mood affect when it explores. Exploration never earns care points or spends extra energy. The app does not save other applications' window handles.
+Click the feather tile to cycle through Off, Manual, Standard (default) and Active. Standard and Active allow the following responses after about eight seconds without interacting with the pet. You can keep using other apps.
+
+- **Take a stroll.** When no other activity takes priority, a pet with `run` in its idle actions and motion library can walk along the floor or its ledge. A stationary pointer, even over the pet's head, does not restart the idle timer. A hungry or sad pet walks more slowly but can still follow the pointer and cross screens. A care cue may play first. Sleep takes priority at low energy.
+- **Follow the pointer.** A short run follows your horizontal movement for up to 3.5 seconds on one screen. Your pet leaves a gap at the pointer and stops if you press a mouse button. Moving to another monitor during a chase can start a longer crossing.
+- **Wave.** Move the pointer just above the pet's head and pause briefly. Waves and short runs share a cooldown of at least 45 seconds in Standard or 24 seconds in Active. Less active pets wait longer.
+- **Visit the active window.** On a longer outing the pet favors a foreground window with a visible ledge that has been available for two seconds. It can climb, jump or look down from its perch. Switching windows during the approach or climb ends the visit. When no route fits, the pet can use its ordinary exploration choices.
+
+Standard allows up to two longer outings in ten minutes, with a typical three-to-six-minute cooldown. Active shortens the wait. A manual placement gives the pet at least a minute before autonomous travel. The pet may still react or settle in place.
+
+Focus and click-through suppress autonomous travel. Position lock detaches the pet and fixes its screen coordinates. Sleep, activities, pointer proximity, hunger, fatigue and mood affect when it explores. Exploration never earns care points or spends extra energy. The app does not save other applications' window handles or a pointer history.
 
 The app uses visible top-level window rectangles and stacking order, without reading titles or screen contents. Special overlays, irregular transparent windows, maximized windows and narrow edges can be skipped. Rectangular bounds are conservative. Unplugging a display or losing an attachment can cause a return to the work area.
+
+## Multiple monitors
+
+Cross-screen travel follows the **Autonomous activities** switch and works in Standard and Active modes. Leave the pointer on another monitor for about 1.5 seconds while your pet is idle. It can leave a ledge, walk across several displays, then resume pursuit. The crossing has its own travel time. After arrival the pet waits 12 seconds in Standard or 6 seconds in Active before setting out for another screen. With a stationary pointer, a longer outing can instead follow keyboard focus to a suitable window on another monitor.
+
+The pet uses the display layout in Windows, including portrait orientations, offsets, negative coordinates and each monitor's taskbar. A route can turn a corner through intermediate screens. At different floor heights the pet can climb or drop. If there's only a corner contact, a gap, or insufficient clearance for the available motions, it reappears safely on the destination floor. The input area skips taskbars and gaps. Reconfiguring the displays interrupts the current route and lets the pet plan again.
 
 ## Verification
 

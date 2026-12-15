@@ -118,6 +118,7 @@ internal static class CareChecks
                 """;
             File.WriteAllText(Data.SaveFile, previous);
             var p = Profile.Load();
+            check(p.AutonomousActivities, "legacy saves enable autonomous activities by default");
             check(p.GetNeeds("old") is { Mood: 20, Fullness: 13, Energy: 22, Hungry: true, Tired: true, Feeling: "sad" }
                 && p.GetNeeds("other") is { Mood: 82, Energy: 75, Feeling: "happy" }, "legacy per-id normalization");
             p.Save(); p = Profile.Load();
@@ -142,8 +143,8 @@ internal static class CareChecks
                   again.GetNeeds("companion").Grace==5280 &&
                   again.GetNeeds("companion").NextGain(T.AddMinutes(10),CareKind.Game)==3000 &&
                   File.ReadAllText(Data.SaveFile+".pre-v04.bak")==oldJson, "v0.3 upgrade preserves credits, grace and first backup");
-            again.ExploreMode=1;again.Walls=false;again.ClearBorder=true;again.Save();
-            check(Profile.Load() is {ExploreMode:1,Walls:false,ClearBorder:true},"exploration preferences survive reload");
+            again.ExploreMode=1;again.Walls=false;again.ClearBorder=true;again.AutonomousActivities=false;again.Save();
+            check(Profile.Load() is {ExploreMode:1,Walls:false,ClearBorder:true,AutonomousActivities:false},"exploration preferences survive reload");
         }
         finally { Data.Root = root; }
     }

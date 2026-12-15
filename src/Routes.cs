@@ -11,10 +11,12 @@ internal sealed partial class Scene
             if (sittingAfter && until == 0 && !menu && !Air && !Busy && Task == null && !Sleeping && Support != null)
             {
                 sittingAfter = false;
-                if (!User.Focus && Care.Energy > 20) Sit(false);
+                if (AllowTravel && Care.Energy > 20) Sit(false);
             }
             return false;
         }
+        if (Crossing) { WalkScreens(mouse, dt, menu); return true; }
+        if (route == Route.Chase) { ChasePointer(mouse, dt); return true; }
         if (menu && !TravelLocked && !OnWall) return true;
         if (route == Route.Lost) { if (Progress >= 1) BeginFall(); return true; }
         if (route == Route.Balance)

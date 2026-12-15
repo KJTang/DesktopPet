@@ -72,13 +72,13 @@ internal sealed partial class Scene
     public void Loop(string key)
     {
         if (key is not ("nap" or "sleep")) resting = ManualSleep = false;
-        Action = key; since = Now; until = 0; preview = false; cueEnd = 0;
+        Action = key; since = Now; until = 0; preview = autoPose = false; cueEnd = 0;
     }
     public void Once(string key)
     {
         Loop(key); until = Now + Pet.Duration(key); decision = Now + rng.Next(7, 16);
     }
-    bool preview;
+    bool preview, autoPose;
     public void Preview(string id)
     {
         StandStill(); Cancel(); Once(id); preview = true;
@@ -106,6 +106,7 @@ internal sealed partial class Scene
     public void FaceRoom() { Right = Desk.Right - X > X - Desk.Left; }
     public void Click(bool twice = false)
     {
+        idleAfter = Now + 8;
         if (Sleeping) { Wake(); return; }
         if (Busy) return;
         Once(twice ? Pet.Signature : Pet.Greeting);
@@ -170,12 +171,12 @@ internal sealed partial class Scene
         }
         else if (Action == "run" && !Busy && !User.Locked && !User.Focus && !Held)
         {
-            float old = X; X += (Right ? 1 : -1) * dt * 105 * Unit; Clamp();
+            float old = X; X += (Right ? 1 : -1) * dt * 105 * Unit * Pace; Clamp();
             if (Support is { } ledge) { X = ledge.Nearest(X); localX = X - ledge.Face.Bounds.Left; }
             if (old == X || Now >= walkUntil) { Loop("idle"); decision = Now + 6; }
         }
     }
-    void Idle(Point p, float dt, bool menu)
+    void Idle(Point p, bool menu)
     {
         if (Sleeping) { if (!ManualSleep && Care.Energy >= 75) Wake(); return; }
         if (until > 0 || menu) return;
@@ -184,34 +185,36 @@ internal sealed partial class Scene
         if (Action == "run")
         {
             if (User.Locked || User.Focus || Now >= walkUntil) Loop("idle");
+            else if (autoPose && !StartScreenWalk()) RespondToPointer(p);
             return;
         }
         if (Action == "watch" && Now >= walkUntil) Loop("idle");
         if (User.Focus || ExternalPress || PointerDisabled || Now < quietUntil) return;
-        if (Now > nextLook && Math.Abs(p.X - X) > User.Size * .6 && Math.Abs(p.X - X) < User.Size * 2 && Math.Abs(p.Y - Y) < 1.5 * User.Size)
+        // Give the reader time without letting an unattended pointer pin the pet.
+        if (hovered != Status.None && Now - lastPointerMove < 8) return;
+        if (User.AutonomousActivities && Now > nextLook && Math.Abs(p.X - X) > User.Size * .6 && Math.Abs(p.X - X) < User.Size * 2 && Math.Abs(p.Y - Y) < 1.5 * User.Size)
         {
             Right = p.X > X; nextLook = Now + 1;
         }
+        if (Now >= decision && ShowNeed()) return;
+        if (!User.AutonomousActivities || Pet.IdleActions.Length == 0 || Now < idleAfter) return;
+        if (StartScreenWalk()) return;
+        if (Now >= decision) Autonomous(p);
+        if (Exploring || RespondToPointer(p)) return;
+        if (Now >= strollAt && Stroll(p)) return;
         if (Now < decision) return;
-        if (ShowNeed() || Pet.IdleActions.Length == 0) return;
-        Autonomous(p);
-        if (Exploring) return;
         decision = Now + rng.Next(8, 16);
         string action = Pet.IdleActions[rng.Next(Pet.IdleActions.Length)];
         if (action is "nap" or "sleep") action = "stretch";
-        if (Care.Tired || Care.Feeling == "sad")
+        if ((Care.Tired || Care.Feeling == "sad") && action != "run")
             action = rng.Next(3) == 0 ? "stretch" : "watch";
         else if (Care.Feeling == "happy" && rng.Next(4) == 0)
             action = Care.Mood >= 90 ? Pet.Signature : "play";
         else if (Care.Mood < 50 && action is "jump" or "wave" or "play") action = "curious";
-        if (action == "run" && !User.Locked && Now >= placedUntil)
-        {
-            if (Math.Min(X - Desk.Left, Desk.Right - X) < User.Size * 2) FaceRoom();
-            else Right = rng.Next(2) > 0;
-            Loop("run"); walkUntil = Now + rng.NextDouble() * 1.3 + .65;
-        }
+        if (action == "run") { Stroll(p); return; }
         else if (action == "watch") { Loop(action); walkUntil = Now + 3; }
-        else if (action != "run") Once(action);
+        else Once(action);
+        autoPose = true;
     }
     void Stroke(Point p, Pose pose)
     {
@@ -230,6 +233,7 @@ internal sealed partial class Scene
         }
         float dx = p.X - last.X, dy = p.Y - last.Y;
         if (dx == 0 && dy == 0) return;
+        idleAfter = Now + 8;
         if (strokeHeading == default) strokeHeading = new(dx, dy);
         else if (dx * strokeHeading.X + dy * strokeHeading.Y < 0) reversed = true;
         strokeMove = Now;
@@ -246,7 +250,8 @@ internal sealed partial class Scene
 
     public void Step(double now, float dt, Point p, bool menu = false, bool resumed = false)
     {
-        double elapsed = resumed || now - Now > 2 ? 0 : Math.Max(0, now - Now);
+        resumed |= now - Now > 2;
+        double elapsed = resumed ? 0 : Math.Max(0, now - Now);
         Now = now;
         if (ExternalPress) quietUntil = Now + 2;
         Care.Elapse(elapsed, Sleeping && !preview, Task != null && !Busy);
@@ -262,18 +267,20 @@ internal sealed partial class Scene
         if (Dragging || Held) Pull(p);
         parts.RemoveAll(f => now > f.Start + f.Life);
         if (!Held) Follow();
+        UpdateStatusHover(p, menu);
+        ObserveActivity(p, menu, resumed);
         if (!Held && !Busy && !preview && Travel(dt, p, menu)) return;
         if (!Held && !menu && !preview) Physics(dt);
         if (Air || Held || preview) return;
         if (Busy) { UpdateToy(p, dt); return; }
-        if (!menu && !Sleeping && !User.Focus && !ExternalPress && !PointerDisabled)
+        if (!menu && !Sleeping && !User.Focus && !ExternalPress && !PointerDisabled && hovered == Status.None)
         {
             Pose pose = Current;
             Stroke(p, pose);
             if (Dist(p, pose.Tail) < 35 * K + ExtraReach * .6f && Dist(last, p) > 1 && now >= nextTail) { Burst(pose.Tail, Pet.TailEffect, 6); nextTail = now + 1.7; }
         }
         else stroke = 0;
-        last = p; Idle(p, dt, menu);
+        last = p; Idle(p, menu);
     }
 
     record Particle(PointF Point, string Icon, double Start, double Life, float Dx, float Dy);
@@ -297,6 +304,12 @@ internal sealed partial class Scene
             return PlayArea;
         }
         var area = new Rectangle(x - extent, y - 2 * extent, 2 * extent, 2 * extent + extent / 3);
+        foreach (var badge in StatusBadges())
+        {
+            area = Rectangle.Union(area, badge.Bounds);
+            var tip = StatusTip(badge);
+            if (!tip.IsEmpty) area = Rectangle.Union(area, tip);
+        }
         if (route == Route.Load && destination is { } d)
             area = Rectangle.Union(area, new Rectangle((int)goal - User.Size, d.Y - 12, User.Size * 2, 24));
         return area;
@@ -333,15 +346,19 @@ internal sealed partial class Scene
             float p = (float)((Now - f.Start) / f.Life);
             Pet.DrawItem(g, f.Icon, f.Point.X + f.Dx * p * Unit, f.Point.Y + (f.Dy * p + 12 * p * p) * Unit, Math.Max(4, (1 - p * .75f) * (f.Icon == "dot" ? 11 : 22) * Unit), Now - f.Start);
         }
-        if (textEnd > Now)
+        var badges = StatusBadges();
+        if (textEnd > Now && hovered == Status.None)
         {
             float size = Math.Clamp(13 * Unit, 12, 18);
             using Font font = new(Locale.FontName, size, FontStyle.Regular, GraphicsUnit.Pixel);
             int w = (int)Math.Min(Math.Min(area.Width - 10, Desk.Width - 10), g.MeasureString(text, font).Width + 28);
             float xx = Math.Clamp(X - w * .5f, Desk.Left + 4, Desk.Right - w - 4);
-            var rect = new RectangleF(xx, Math.Max(Desk.Top + 3, Y - Unit * 132 - size - 20), w, size + 16);
+            float top = Y - Unit * 132 - size - 20;
+            if (badges.Length > 0) top = Math.Min(top, badges[0].Bounds.Top - size - 22);
+            var rect = new RectangleF(xx, Math.Max(Desk.Top + 3, top), w, size + 16);
             Ui.Box(g, rect, Color.FromArgb(243, 36, 34, 44), 11);
             Ui.Label(g, text, font, Color.White, rect, true);
         }
+        DrawStatusBadges(g, badges);
     }
 }
