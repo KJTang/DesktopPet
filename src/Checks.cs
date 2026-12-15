@@ -46,15 +46,16 @@ internal static class Checks
         {
             using var lib = new Library(Path.Combine(AppContext.BaseDirectory, "Pets"));
             var cat = lib.Pets.Single(p => p.Id == "mochi");
-            // A fresh public checkout must cover all three game templates with only the sample cat.
+            foreach (string id in new[] { "mochi", "sprig", "taro" })
+            {
+                var sample = lib.Pets.Single(p => p.Id == id);
+                Expect(sample.Motions.Count >= 37 && sample.Foods.Count >= 2 && sample.Games.Count >= 2 &&
+                    sample.Activities.Count >= 2, $"ready-to-play sample: {id}");
+            }
 #if PERSONAL
             var fire = lib.Pets.Single(p => p.Id == Data.DefaultPet);
 #else
-            using var fire = Pet.Load(Path.Combine(lib.PathRoot, "mochi"), []);
-            fire.Id = "fixture";
-            fire.Foods = [new() { Icon="sugar", Kind="snack", Roast="toasted", Effect="caramel" },
-                new() { Icon="berry", Kind="snack", Animation="chill", Effect="frost" }];
-            fire.Games.Insert(0, new() { Icon = "ring", Template = "pointer_enter", Variants = new() { ["frost"] = "frost" } });
+            var fire = lib.Pets.Single(p => p.Id == "sprig");
 #endif
             Expect(fire.Motions.Count >= 23 && cat.Motions.Count >= 23, "motion packs");
             var testLogin = new LoginStart(Path.Combine(dest, "test-login"), Path.Combine(AppContext.BaseDirectory, "desktoppet.exe"));
@@ -219,7 +220,7 @@ internal static class Checks
             {
                 using var g = Graphics.FromImage(panel); pm.PaintMenu(g);
                 panel.Save(Path.Combine(dest, "menu.png"));
-                foreach (string page in new[] { "settings", "mood", "energy", "fullness", "food", "game", "explore", "roam" })
+                foreach (string page in new[] { "settings", "mood", "energy", "fullness", "food", "game", "explore", "roam", "pets" })
                 {
                     g.Clear(Color.Transparent);
                     pm.PaintMenu(g, page);
@@ -261,8 +262,10 @@ internal static class Checks
                             case 3:
                                 Expect(host.PassThrough && WindowFromPoint(Point.Round(host.World.Current.At(78, 135))) != host.Handle, "mouse pass through");
                                 host.Recall(); host.SelectPet("mochi"); break;
-                            case 4: Expect(host.World.Pet.Id == "mochi", "native pet selection"); host.SelectPet(Data.DefaultPet); host.World.Offer(host.World.Pet.Foods[1]); break;
-                            case 6: host.World.Play(fire.Games[0]); break;
+                            case 4: Expect(host.World.Pet.Id == "mochi", "native pet selection"); host.SelectPet("taro"); break;
+                            case 5: Expect(host.World.Pet.Id == "taro", "native rabbit selection"); host.SelectPet("sprig"); break;
+                            case 6: Expect(host.World.Pet.Id == "sprig", "native dragon selection"); host.SelectPet(Data.DefaultPet); host.World.Offer(host.World.Pet.Foods[1]); break;
+                            case 8: host.World.Play(fire.Games[0]); break;
                             case 12: Expect(host.World.Busy, "native play"); test.Stop(); host.Close(); break;
                         }
                     }

@@ -1,13 +1,16 @@
-// Procedural pixel animation rig for the calico kitten. Run with Node + pngjs.
+// Shared pixel animation rig. Run with Node + pngjs; optional argument sprig or taro.
 // Each pose is drawn natively on a 48 x 52 grid. The published atlas is 4x.
 const {PNG}=require('pngjs'), fs=require('node:fs'), path=require('node:path'), assert=require('node:assert/strict');
-const out=path.resolve(__dirname,'../../Pets/mochi');
+const species=process.argv[2]||'mochi';
+assert(['mochi','sprig','taro'].includes(species), 'Choose mochi, sprig or taro');
+const friend=species==='mochi'?null:require('./characters.cjs')(species);
+const out=path.resolve(__dirname,'../../Pets',species);
 const palette={
   k:'442738',b:'713b38',m:'a65135',o:'e67235',g:'ffa745',h:'ffd572',
   p:'ff9087',r:'d45569',c:'ffcead',a:'f1b990',s:'ffe0ba',w:'fff6e2',
   i:'2f2130',e:'a45536',u:'ffffff',t:'1aa9a0',l:'78efc6',d:'11626c',y:'ffdf4a'
 };
-const colors=Object.fromEntries(Object.entries(palette).map(([k,c])=>[k,Buffer.from(c+'ff','hex')]));
+const colors=Object.fromEntries(Object.entries({...palette,...friend?.palette}).map(([k,c])=>[k,Buffer.from(c+'ff','hex')]));
 const round=Math.round, len=Math.hypot;
 function pose(opt){
   const {x=0,y=0,lean=0,head=0,gaze=0,ear=0,earR=ear,face='normal',mouth='smile',
@@ -39,7 +42,9 @@ function pose(opt){
   const [X,Y]=rig?.head??[19+x+lean,21+y+knee+head];
   // Curled tail. Rings move with the path instead of scrolling across the pixels.
   const trail=rig?.tail??[[29+x,bodyY+4],[36+x,bodyY+4],[41+x,bodyY+1],[42+x+round(tail/2),bodyY-4+round(tuck/2)],[39+x+tail,25+y+round(knee*.9)+tuck]];
-  const [tailX,tailY]=trail.at(-1);
+  const pen={px,box,oval,stroke,shade,paint,X,Y,tilt,face,mouth,gaze,sway,ear,earR,tail,opt};
+  const [tailX,tailY]=friend?friend.tail(pen,trail):trail.at(-1);
+  if(!friend){
   for(let i=1;i<trail.length;i++)stroke('o',3,...trail[i-1],...trail[i]);
   shade();for(let i=1;i<trail.length;i++)stroke('g',2,...trail[i-1],...trail[i]);
   if(rig){
@@ -52,6 +57,7 @@ function pose(opt){
     stroke('o',1,35+x,bodyY-1,39+x,bodyY+8);stroke('o',1,37+x,bodyY-5,47+x,bodyY-1);
   }
   oval(tailX,tailY,3,3,'s');oval(tailX,tailY-1,2,2,'w');paint();
+  }
   // Feet behind the body, useful for the opposite-phase run cycle.
   function footPad(fx,fy){
     oval(fx,fy,4,3,'a');oval(fx,fy-1,4,3,'w');px(fx-2,fy+2,'s');px(fx,fy+2,'s');paint();
@@ -83,6 +89,7 @@ function pose(opt){
   stroke('o',1,cx+6,stripe,cx+12,stripe-1);
   stroke('o',1,cx+8,stripe+3,cx+12,stripe+4);
   oval(cx-4,belly,bw-1,rig?bh:7,'s');oval(cx-4,belly-2,bw-3,rig?bh:7,'w');paint();
+  if(friend)friend.back(pen,cx,belly);
   if(rig)rig.middle.forEach(limb);
   else{
     if(!active)footPad(...feet[0]);
@@ -100,6 +107,9 @@ function pose(opt){
   }
   if(!rig&&!opt.front)hand(false,paw);
   if(!rig&&!opt.rightFront)hand(true,pawR);
+  let mx=X-3+gaze,my=Y+5+sway;
+  if(friend) [mx,my]=friend.head(pen,rig?.collar??[X+1,bodyY-1]);
+  else {
   // Sea-glass collar and brass bell.
   const [bx,by]=rig?.collar??[X+1,bodyY-1];
   stroke('d',1,bx-7,by-2,bx+2,by,bx+9,by-2);stroke('t',1,bx-7,by-3,bx+2,by-1,bx+9,by-3);
@@ -128,7 +138,6 @@ function pose(opt){
   oval(X-2,Y+4,8,5,'w');
   px(X-6,Y-8,'h');box(X+5,Y-9,2,1,'h');paint();
   // Eyes, cheeks and whiskers.
-  let mx=X-3+gaze,my=Y+5+sway;
   for(let f of [-1,1]){
     let ex=X-3+f*6+gaze,ey=Y+1+sway+f*tilt;
     box(ex-1+f,ey+4,4,1,'p');px(ex+f,ey+5,'c');
@@ -155,13 +164,14 @@ function pose(opt){
   }else if(mouth==='flat')box(mx-1,my,3,1,'b');
   else {px(mx,my,'b');px(mx-2,my,'b');px(mx-1,my+1,'b');px(mx+1,my+1,'b');px(mx+2,my,'b')}
   paint(null);
+  }
   if(opt.front)hand(false,paw);
   if(opt.rightFront)hand(true,pawR);
   if(rig)rig.front.forEach(limb);
   const pixels=[];
   for(const [i,c] of field){
     let a=((i+64)%128+128)%128-64,b=(i-a)/128;
-    assert(a>=0&&a<48&&b>=0&&b<=(rig?51:49),JSON.stringify({a,b,opt}));
+    assert(a>=0&&a<48&&b>=(friend?1:0)&&b<=(rig?51:49),JSON.stringify({a,b,opt}));
     pixels.push([a,b,colors[c]]);
   }
   return {pixels,anchors:[mx*4+2,my*4,tailX*4+2,tailY*4]};
@@ -242,13 +252,13 @@ for(const [row,[name,frames]] of Object.entries(clips).entries()){
   assert(frames.length<=8);
   motions[name]=frames.map(([ms,opt],col)=>{
     assert(ms>0);
-    const {pixels,anchors}=pose(opt);
+    const {pixels,anchors}=pose(friend?friend.performance(name,col,opt):opt);
     for(const [x,y,c] of pixels)for(let b=0;b<4;b++)for(let a=0;a<4;a++){
       const dx=x*4+a,dy=y*4+b-2;
       assert(dx>=0&&dx<192&&dy>=0&&dy<208);
       c.copy(atlas.data,((row*208+dy)*atlas.width+col*192+dx)*4);
     }
-    return [row*8+col,ms,0,0,0,...anchors];
+    return [row*8+col,friend?friend.delay(name,col,ms):ms,0,0,0,...anchors];
   });
 }
 fs.mkdirSync(out,{recursive:true});

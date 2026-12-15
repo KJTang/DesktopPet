@@ -1,0 +1,137 @@
+{
+  "id": "sprig",
+  "name": "芽龙",
+  "description": "爱在高处吹泡泡的薄荷色小龙",
+  "cursor": {
+    "theme": "capsule"
+  },
+  "accent": "8BE7B2",
+  "head": [
+    76,
+    80
+  ],
+  "careLabel": "投喂",
+  "greeting": "curious",
+  "signature": "blow",
+  "strokeMotion": "pet",
+  "touchEffect": "spark",
+  "tailEffect": "light",
+  "titles": [
+    "林间新芽",
+    "萤光旅客",
+    "雨林向导",
+    "云顶信使",
+    "星夜守林龙"
+  ],
+  "foods": [
+    {
+      "label": "烤云朵",
+      "kind": "snack",
+      "icon": "sugar",
+      "animation": "eat",
+      "roast": "toasted",
+      "effect": "caramel",
+      "seconds": 20
+    },
+    {
+      "label": "霜露果",
+      "kind": "snack",
+      "icon": "berry",
+      "animation": "chill",
+      "effect": "frost",
+      "seconds": 20
+    },
+    {
+      "label": "森林暖汤",
+      "kind": "meal",
+      "icon": "bowl",
+      "animation": "eat"
+    }
+  ],
+  "games": [
+    {
+      "label": "穿泡泡",
+      "template": "pointer_enter",
+      "icon": "ring",
+      "variants": {
+        "frost": "frost",
+        "caramel": "caramel"
+      },
+      "rounds": 3
+    },
+    {
+      "label": "接星星",
+      "template": "throw_return",
+      "icon": "star",
+      "rounds": 3
+    },
+    {
+      "label": "追萤火",
+      "template": "chase",
+      "icon": "light",
+      "rounds": 3
+    }
+  ],
+  "activities": [
+    {
+      "label": "观星",
+      "icon": "scroll",
+      "animation": "study",
+      "minutes": 10
+    },
+    {
+      "label": "点亮夜灯",
+      "icon": "lamp",
+      "animation": "work",
+      "minutes": 15
+    }
+  ],
+  "idleActions": [
+    "watch",
+    "curious",
+    "run",
+    "jump",
+    "stretch",
+    "wave",
+    "blow"
+  ],
+  "reactions": {
+    "hungry": {
+      "animation": "curious",
+      "icon": "bowl"
+    },
+    "happy": {
+      "animation": "wave",
+      "icon": "spark"
+    },
+    "sad": {
+      "animation": "watch",
+      "icon": "question"
+    },
+    "tired": {
+      "animation": "stretch",
+      "icon": "zzz"
+    }
+  },
+  "exploration": {
+    "canClimb": true,
+    "canJump": true,
+    "canSit": true,
+    "grip": [
+      24,
+      70
+    ],
+    "seat": [
+      96,
+      168
+    ],
+    "preferredHeight": 0.78,
+    "activity": 0.9,
+    "behaviors": {
+      "climbWall": 40,
+      "jumpWindow": 36,
+      "sitOnEdge": 12,
+      "lookDown": 12
+    }
+  }
+}

@@ -1,0 +1,127 @@
+{
+  "id": "taro",
+  "name": "芋圆",
+  "description": "喜欢花朵和窗沿的紫色垂耳兔",
+  "cursor": {
+    "theme": "paw"
+  },
+  "accent": "E3B7FF",
+  "head": [
+    76,
+    80
+  ],
+  "careLabel": "喂食",
+  "greeting": "wave",
+  "signature": "jump",
+  "strokeMotion": "pet",
+  "touchEffect": "happy",
+  "tailEffect": "heart",
+  "titles": [
+    "初来花园",
+    "小花苗",
+    "花圃助手",
+    "月下园丁",
+    "四季花匠"
+  ],
+  "foods": [
+    {
+      "label": "蔬菜沙拉",
+      "kind": "meal",
+      "icon": "bowl",
+      "animation": "eat"
+    },
+    {
+      "label": "芋泥布丁",
+      "kind": "snack",
+      "icon": "pudding",
+      "animation": "eat",
+      "effect": "sweet",
+      "seconds": 25
+    },
+    {
+      "label": "小花球",
+      "kind": "toy",
+      "icon": "happy",
+      "animation": "play"
+    }
+  ],
+  "games": [
+    {
+      "label": "抛花球",
+      "template": "throw_return",
+      "icon": "happy",
+      "rounds": 4,
+      "variants": {
+        "sweet": "heart"
+      }
+    },
+    {
+      "label": "追月光",
+      "template": "chase",
+      "icon": "moon",
+      "rounds": 2
+    }
+  ],
+  "activities": [
+    {
+      "label": "读植物图鉴",
+      "icon": "book",
+      "animation": "study",
+      "minutes": 5
+    },
+    {
+      "label": "照看花圃",
+      "icon": "happy",
+      "animation": "work",
+      "minutes": 10
+    }
+  ],
+  "idleActions": [
+    "stretch",
+    "curious",
+    "watch",
+    "pet",
+    "play",
+    "wave",
+    "run"
+  ],
+  "reactions": {
+    "hungry": {
+      "animation": "curious",
+      "icon": "bowl"
+    },
+    "happy": {
+      "animation": "jump",
+      "icon": "happy"
+    },
+    "sad": {
+      "animation": "watch",
+      "icon": "question"
+    },
+    "tired": {
+      "animation": "stretch",
+      "icon": "zzz"
+    }
+  },
+  "exploration": {
+    "canClimb": true,
+    "canJump": true,
+    "canSit": true,
+    "grip": [
+      24,
+      70
+    ],
+    "seat": [
+      96,
+      168
+    ],
+    "preferredHeight": 0.34,
+    "activity": 0.52,
+    "behaviors": {
+      "climbWall": 9,
+      "jumpWindow": 21,
+      "sitOnEdge": 55,
+      "lookDown": 15
+    }
+  }
+}

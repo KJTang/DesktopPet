@@ -8,7 +8,7 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <AssemblyName>desktoppet</AssemblyName>
     <RootNamespace>DesktopPet</RootNamespace>
-    <Version>0.4.1</Version>
+    <Version>0.4.2</Version>
     <DefineConstants Condition="'$(Personal)' == 'true'">$(DefineConstants);PERSONAL</DefineConstants>
     <DebugType>none</DebugType>
     <ApplicationIcon Condition="Exists('pet.ico')">pet.ico</ApplicationIcon>
@@ -19,6 +19,8 @@
     <Compile Remove="Expression.cs" Condition="'$(Personal)' != 'true'" />
     <Content Condition="'$(PublishSampleOnly)' != 'true'" Include="../Pets/**/*.json;../Pets/**/*.png" Exclude="../Pets/ember/**/*" Link="Pets/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <Content Condition="'$(PublishSampleOnly)' == 'true'" Include="../Pets/mochi/pet.json;../Pets/mochi/motions.json;../Pets/mochi/atlas.png;../Pets/mochi/cursor*.png" Link="Pets/mochi/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <Content Condition="'$(PublishSampleOnly)' == 'true'" Include="../Pets/sprig/pet.json;../Pets/sprig/motions.json;../Pets/sprig/atlas.png;../Pets/sprig/cursor*.png" Link="Pets/sprig/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <Content Condition="'$(PublishSampleOnly)' == 'true'" Include="../Pets/taro/pet.json;../Pets/taro/motions.json;../Pets/taro/atlas.png;../Pets/taro/cursor*.png" Link="Pets/taro/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <Content Condition="'$(Personal)' == 'true'" Include="../Pets/ember/*.json;../Pets/ember/atlas.png;../Pets/ember/cursor*.png" Link="Pets/ember/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 </Project>

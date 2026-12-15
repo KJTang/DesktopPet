@@ -1,6 +1,8 @@
 // Check published frame data and create a compact, transparent review reel.
 const {PNG}=require('pngjs'), fs=require('node:fs'), path=require('node:path'), assert=require('node:assert/strict');
-const root=path.resolve(__dirname,'../..'), asset=path.join(root,'Pets/mochi'), preview=path.join(root,'Design/CatPreview');
+const species=process.argv[2] && process.argv[2]!=='--preview'?process.argv[2]:'mochi';
+assert(['mochi','sprig','taro'].includes(species));
+const root=path.resolve(__dirname,'../..'), asset=path.join(root,'Pets',species), preview=path.join(root,'Design/CatPreview');
 const atlas=PNG.sync.read(fs.readFileSync(path.join(asset,'atlas.png')));
 const motions=JSON.parse(fs.readFileSync(path.join(asset,'motions.json')));
 const required='idle run wave jump pet drag fall land sleep eat chill blow catch bump study work watch play stretch curious full nap wake'.split(' ');
@@ -60,6 +62,7 @@ assert(Math.min(...last.pull_up)<182);
 assert(motions.sit_idle.some(([cell])=>!frames.get(cell).data.equals(frames.get(motions.sit_idle[0][0]).data)));
 console.log('Validated',required.length,'actions,',ids.size,'published frames');
 if(process.argv.includes('--preview')){
+  assert.equal(species,'mochi','Use samples.cjs for a preview of all characters');
   const sharp=require('sharp');
   const review='idle wave run jump pet eat play drag fall land nap sleep sleep wake'.split(' ').flatMap(m=>motions[m]);
   const png=new PNG({width:192*8,height:208*3});

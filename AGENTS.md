@@ -3,7 +3,8 @@
 ## 先识别任务范围
 
 - 运行环境为 Windows x64，应用源码在 src，客户端使用 .NET 10。程序目录和源码目录可能不同。先确认存在 src/desktoppet.csproj 或 desktoppet.exe。
-- 新增宠物时先读 MODDING.md、schemas/pet.schema.json、schemas/motions.schema.json，再看 Pets/mochi。除非用户要求更改引擎，所有新增内容放在单独的 Pets/<id> 文件夹。
+- 新增宠物时先读 MODDING.md、schemas/pet.schema.json、schemas/motions.schema.json，再看 Pets/mochi、Pets/sprig 和 Pets/taro。普通 Mod 只需单独的 Pets/<id> 文件夹。若要预装到公开发布包，须同时更新 src/desktoppet.csproj 的发布白名单、.github/workflows/windows.yml、src/Checks.cs 和说明文档。
+- 三个示例的已生成 PNG 与 JSON 随仓库提交。可选的 Tools/Mochi/build.cjs 和 check.cjs 接受 mochi、sprig 或 taro 参数。不要把生成器加入运行或部署依赖。
 - 内置小猫是回归测试基准。派生角色先复制文件，改唯一的 id 和 name。保持已发布的 id 稳定，状态存档按这个键查找。用户已给出素材时仅处理指定素材，保留原件。
 - 所有配置用 UTF-8。宠物包是数据，只包含 PNG 和 JSON。不要运行来自宠物包的脚本，不在包内写入系统路径、快捷方式或私有数据。
 

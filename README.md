@@ -3,10 +3,16 @@
 A tiny, moddable pixel pet for Windows that lives on your desktop and runs entirely offline.
 
 <p align="center">
-  <img src="docs/mochi.gif" width="192" alt="Mochi the orange-and-white cat waving, chasing a toy, and curling up for a nap">
+  <img src="docs/samples.gif" width="528" alt="Mochi the orange cat, Sprig the mint dragon, and Taro the lilac rabbit waving, jumping, and dozing off">
 </p>
 
-Meet **Mochi**, the cat in the public edition. Toss a ball of yarn and Mochi will bat it back. Offer a fish biscuit and watch it disappear. Try an ice berry and you might discover that your cat considers it a toy.
+**Three pets are ready to play in v0.4.2.** Each comes with 37 animations, 275 frames, its own care menu, and a different approach to exploring your windows. All three packs ship with the portable app and the source tree. You can play offline without downloading artwork or running a sprite generator.
+
+| Pet | Try this |
+| --- | --- |
+| **Mochi** · orange cat | Toss yarn and wait for a return. Offer an ice berry and see why Mochi thinks it's a toy. |
+| **Sprig** · mint dragon | Feed a frost berry, then start the bubble game within 20 seconds. Watch the rings turn to ice. |
+| **Taro** · lilac rabbit | Feed a pudding, then toss the flower ball within 25 seconds to play with hearts. |
 
 **Built entirely through vibe coding with OpenAI Codex.** The creator described the experience, tried each build, and guided the changes in plain language. Codex wrote all the code, including the Windows app, Mochi’s pixel animation tools, the tests, and the release scripts.
 
@@ -44,6 +50,9 @@ The animation above uses an illustrative window frame. For an easy first jump, m
 1. Get the Windows x64 ZIP from **Releases**, if available. You can also download the `desktoppet-win-x64` artifact from a successful **Windows desktop build** run under **Actions**.
 2. Extract the entire ZIP to a writable folder. Keep `desktoppet.exe` and the `Pets` folder together.
 3. Run `desktoppet.exe`. Look near the lower-right corner of the screen that contains your pointer. Right-click the pet to open its menu.
+4. Choose **My Pets** at the bottom left, then click a portrait to switch. Mochi greets you on first launch and your selection is saved for next time.
+
+<p align="center"><img src="docs/pets.png" alt="Pet picker showing all three installed pets" width="290"></p>
 
 **Lost your pet?** Click the system tray icon to bring it to the current screen and turn off click-through mode. Right-click the tray icon to open settings or quit.
 
@@ -116,14 +125,17 @@ dotnet build src/desktoppet.csproj -c Release
 dotnet run --project src/desktoppet.csproj -c Release
 ```
 
-The app uses C#, WinForms, Win32 layered windows, and System.Drawing. The source lives in `src/`. The optional tools in `Tools/Mochi/` use Node.js and `pngjs`. Run `node Tools/Mochi/check.cjs` to check the atlas. Adding `--preview` requires `sharp`. Running `build.cjs` overwrites Mochi’s atlas and motion data.
+The app uses C#, WinForms, Win32 layered windows, and System.Drawing. The source lives in `src/`. A normal build reads the PNG and JSON files already in `Pets/`. The optional tools in `Tools/Mochi/` use Node.js and `pngjs`. Run `node Tools/Mochi/check.cjs sprig` to check an atlas. Substitute `mochi` or `taro` to select a different pack. Running `build.cjs` with a pet ID overwrites that pet’s atlas and motion data. The optional gallery generator `samples.cjs` also requires `sharp`.
 
 ### Run the checks
 
 Run the last two commands from an interactive Windows desktop. The window test briefly opens its own foreground application for hit testing. Leave the pointer away from the test area.
 
 ```powershell
-dotnet run --project src/desktoppet.csproj -c Release -- --check-mod Pets/mochi
+foreach ($pet in 'mochi','sprig','taro') {
+    dotnet run --project src/desktoppet.csproj -c Release -- --check-mod "Pets/$pet"
+    if ($LASTEXITCODE) { throw "Invalid pack: $pet" }
+}
 dotnet run --project src/desktoppet.csproj -c Release -- --verify
 dotnet run --project src/desktoppet.csproj -c Release -- --smoke
 dotnet run --project src/desktoppet.csproj -c Release -- --window-test
@@ -145,7 +157,7 @@ Tests use separate saves and a temporary shortcut directory. They leave your Win
 Compress-Archive -LiteralPath .\dist\desktoppet-public -DestinationPath .\dist\desktoppet-win-x64.zip -Force
 ```
 
-Start with a clean output directory. The script copies the self-contained executable, Mochi, the guides, the schemas, and the license into `dist/desktoppet-public/`. It leaves any existing extra files in place.
+Start with a clean output directory. The script copies the self-contained executable, all three sample packs, the guides, the schemas, and the license into `dist/desktoppet-public/`. It leaves any existing extra files in place.
 
 On GitHub, the workflow in `.github/workflows/windows.yml` builds and checks pushes and pull requests. It uploads the Windows artifact for each successful run. Maintainers can attach the tested ZIP to a GitHub Release.
 
@@ -155,7 +167,7 @@ The public build saves progress in `%LOCALAPPDATA%\desktoppet\profile.json`. The
 
 Feeding and play pause study or work. Switching pets ends the current activity and keeps the time earned. If you quit during an activity, offline credit stops at its scheduled end.
 
-**Upgrading** — Quit the old app from the tray. Extract the new release into its own folder, then copy over your custom pet directories without changing their IDs. Keep the new built-in packs unless you have intentionally customized them. If the app path changes, turn launch at sign-in off in the old build and back on in the new one. Version 0.4.1 reads v0.4 saves directly.
+**Upgrading** — Quit the old app from the tray. Extract the new release into its own folder, then copy over your custom pet directories without changing their IDs. Keep the new built-in packs unless you have intentionally customized them. If the app path changes, turn launch at sign-in off in the old build and back on in the new one. Version 0.4.2 reads v0.4 saves directly.
 
 On first load of an older save, v0.4 keeps the original alongside it as `profile.json.pre-v04.bak` or `personal.json.pre-v04.bak`. Titles, pet IDs, settings, meters, comfort time and cooldowns carry over. Window attachments are temporary. Mood values below 20 rise to the floor introduced in v0.3. If you roll back, close the app first and use a copy of the backup to restore the old save.
 
@@ -163,6 +175,6 @@ To uninstall, disable launch at sign-in, quit, and remove the app folder. You ca
 
 ## License
 
-The project’s original code, documentation, and Mochi artwork are available under the [MIT License](LICENSE). You may use, modify, redistribute, and sell them. Include the copyright and permission notices with copies or substantial portions.
+The project’s original code, documentation, and artwork for Mochi, Sprig, and Taro are available under the [MIT License](LICENSE). You may use, modify, redistribute, and sell them. Include the copyright and permission notices with copies or substantial portions.
 
 Third-party components and separately supplied character artwork remain subject to their own licenses.
