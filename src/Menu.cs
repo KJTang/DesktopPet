@@ -3,7 +3,7 @@ using System.Drawing.Text;
 
 namespace DesktopPet;
 
-internal static class Ui
+internal static partial class Ui
 {
     public static Color C(string rgb) => ColorTranslator.FromHtml("#" + rgb);
     public static void Box(Graphics g, RectangleF r, Color c, float radius)
@@ -69,8 +69,8 @@ internal sealed partial class PetMenu : Layer
     public PetMenu(Desktop host)
     {
         this.host = host;
-        MouseMove += (_, e) => mouse = new(e.X / scale, e.Y / scale);
-        MouseLeave += (_, _) => mouse = new(-1, -1);
+        MouseMove += (_, e) => MovePointer(new(e.X / scale, e.Y / scale));
+        MouseLeave += (_, _) => MovePointer(new(-1, -1));
         MouseDown += (_, e) =>
         {
             if (e.Button == MouseButtons.Left || e.Button == MouseButtons.Right) { menuPress = e.Button; Capture = true; }
@@ -93,11 +93,12 @@ internal sealed partial class PetMenu : Layer
         int width = (int)(scale * W), height = (int)(scale * H);
         int x = p.X + 20 + width < screen.Right ? p.X + 16 : p.X - width - 16;
         corner = new(Math.Clamp(x, screen.Left + 4, screen.Right - width - 4), Math.Clamp(p.Y - height + 40, screen.Top + 4, screen.Bottom - height - 4));
-        mouse = new(-1, -1); Open("home"); Show();
+        MovePointer(new(-1, -1)); Open("home"); Show();
     }
     void Open(string name)
     {
         page = name;
+        hoverMeter = -1;
         if (name == "settings") host.Startup.Refresh();
         offset = 0;
         Redraw();
@@ -202,7 +203,7 @@ internal sealed partial class PetMenu : Layer
         {
             int x = 15 + 102 * i;
             string key = i switch { 0 => "fullness", 1 => "mood", _ => "energy" };
-            RectangleF hit = new(x, 89, 92, 54);
+            RectangleF hit = MeterBounds(i);
             Ui.Box(g, hit, page == key || hit.Contains(mouse) ? Ui.C("49415B") : tile, 11);
             Add(hit, () => Open(page == key ? "home" : key));
             Ui.Label(g, caption, info, white, new(x + 9, 94, 50, 24));
@@ -237,6 +238,15 @@ internal sealed partial class PetMenu : Layer
         Color accent = P.Tint;
         Ui.Box(g, new(0, 0, W, H), Ui.C("59536A"), 20);
         Ui.Box(g, new(1, 1, W - 2, H - 2), night, 19);
+        if (HasMeterTip) DrawMeterTip(g);
+        else DrawHeader(g, accent);
+        RectangleF x = new(278, 17, 32, 32);
+        Ui.Box(g, x, x.Contains(mouse) ? Ui.C("554A5A") : tile, 10);
+        Ui.Label(g, "×", title, white, x, true); Add(x, Hide);
+        DrawPage(g, accent);
+    }
+    void DrawHeader(Graphics g, Color accent)
+    {
         Ui.Box(g, new(14, 14, 62, 62), Ui.C("3A3548"), 16);
         new Pose(new(45, 72), .30f, false, P.Frame("idle", S.Now)).Draw(g, P);
         string heading = page switch { "mood" => T("mood"), "fullness" => T("fullness"), "energy" => T("energy"), "motion" => T("motion"), "pets" => T("pets"), "settings" => T("settings.title"), "food" => P.FeedName, "game" => T("game"), "task" => T("task"), _ => P.DisplayName };
@@ -261,9 +271,9 @@ internal sealed partial class PetMenu : Layer
             _ => T("packs", host.Library.Pets.Count)
         };
         Ui.Label(g, sub, info, accent, new(88, 44, 192, 26));
-        RectangleF x = new(278, 17, 32, 32);
-        Ui.Box(g, x, x.Contains(mouse) ? Ui.C("554A5A") : tile, 10);
-        Ui.Label(g, "×", title, white, x, true); Add(x, Hide);
+    }
+    void DrawPage(Graphics g, Color accent)
+    {
         if (page == "settings")
             DrawSwitch(g, "light", T("boot"), host.Startup.Error != null ? T("boot.error") : host.Startup.Enabled ? T("boot.on") : T("boot.off"),
                 host.Startup.Enabled, host.ToggleStartup);

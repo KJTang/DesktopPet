@@ -2,7 +2,7 @@
 
 Right-click your pet and select **fullness**, **mood**, or **energy**. The three meters run left to right. Select the same meter again to return home. The details show what changed and offer shortcuts to food, games, or rest. Desktop animations convey how your pet feels without showing a status bar.
 
-When your pet settles, hover over the bowl, broken heart or moon to see the effect and recovery advice. The icons share the same rules as the meters. Hunger, low mood and fatigue slow walks and chases by 25% in total, even when several apply. Fatigue also pauses spontaneous climbs and ledge jumps. At 20 energy or less autonomous travel stops. The moon stays visible through an automatic nap until your pet wakes. Icons step aside during movement, menus, feeding, games and motion previews. They never capture clicks or award care points.
+Hover over any meter to see an illustrated tip in the menu header. It shows the current value and how to help, including how to wake a sleeping pet. Hunger, low mood and fatigue slow walks and chases by 25% in total, even when several apply. Fatigue also pauses spontaneous climbs and ledge jumps. At 20 energy or less autonomous travel stops. Light bubbles display reactions with icons only. Dark system notices provide instructions and results. Both disappear automatically, let clicks pass through and never award care points.
 
 ## A first day together
 

@@ -63,13 +63,13 @@
       "label": "接星星",
       "template": "throw_return",
       "icon": "star",
-      "rounds": 3
+      "rounds": 1
     },
     {
       "label": "追萤火",
       "template": "chase",
       "icon": "light",
-      "rounds": 3
+      "rounds": 1
     }
   ],
   "activities": [

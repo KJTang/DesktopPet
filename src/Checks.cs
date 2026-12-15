@@ -137,18 +137,25 @@ internal static class Checks
             scene.Offer(fire.Foods.First(f => f.Roast != ""));
             Wait(69, Point.Round(scene.Grill)); Wait(25, Point.Round(scene.Current.Mouth)); Wait(110);
             Expect(scene.Effect == "caramel", "hover roasting");
-            scene.Play(fire.Games.Single(g => g.Template == "throw_return"));
-            for (int i = 0; i < 3; i++)
+            foreach (var player in lib.Pets.Where(p => p == fire || p.Id == "sprig"))
             {
-                var ball = Point.Round(scene.Toy); scene.Press(ball); scene.Release(ball, false);
-                for (int j = 0; j < 300 && scene.Score == i; j++) Wait(1);
-                Wait(32);
+                Expect(player.Games.Single(g => g.Template == "throw_return").Rounds == 1 &&
+                    player.Games.Single(g => g.Template == "chase").Rounds == 1 &&
+                    player.Games.Single(g => g.Template == "pointer_enter").Rounds == 3,
+                    "one pickup, one catch and three rings: " + player.Id);
             }
-            Expect(scene.Score == 3, "three toy returns"); Wait(100);
+            int costs = scene.Care.Costs.Count;
+            scene.Play(fire.Games.Single(g => g.Template == "throw_return"));
+            var ball = Point.Round(scene.Toy);
+            scene.Press(ball); scene.Release(ball, false);
+            for (int i = 0; i < 300 && scene.Busy; i++) Wait(1);
+            Expect(scene.Score == 1 && !scene.Busy && scene.Care.Costs.Count == costs + 1,
+                "first pickup ends fetch and settles once");
             scene.Play(fire.Games.Single(g => g.Template == "chase"));
             Wait(2, away);
-            Wait(180, new(285, 624)); Wait(180, new(985, 624)); Wait(220, new(485, 624));
-            Expect(scene.Score == 3 && !scene.Busy, "chase and catch");
+            Wait(250, new(285, 624));
+            Expect(scene.Score == 1 && !scene.Busy && scene.Care.Costs.Count == costs + 2,
+                "first catch ends chase and settles once");
             scene = new Scene(profile, cat, desk);
             scene.Step(now, 0, away, true, true);
             Expect(scene.Effect == "" && !scene.Busy, "swap clears state");
@@ -223,7 +230,7 @@ internal static class Checks
             using var host = new Desktop(lib, new Profile { HideFull = false });
             using var pm = new PetMenu(host);
             Locale.ValidateTables();
-            StatusChecks.Run(host.World.Pet, Expect, dest);
+            StatusChecks.Run(lib, Expect, dest);
             Expect(Locale.Resolve("auto", "ja-JP") == "ja" && Locale.Resolve("auto", "zh-CN") == "zh-Hans" &&
                 Locale.Resolve("auto", "fr-FR") == "en", "system language and fallback");
             var legacyPet = new Pet { Name = "Original", Translations = new() { ["en"] = new() { ["Original"] = "Localized" } } };
@@ -251,7 +258,7 @@ internal static class Checks
                 }
             }
             host.World.Activity(-1);
-            host.World.Say("", 0);
+            host.World.Notify("", 0);
             using (var picture = new Bitmap(326, 446))
             {
                 using var canvas = Graphics.FromImage(picture);

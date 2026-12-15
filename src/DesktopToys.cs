@@ -100,13 +100,13 @@ internal sealed partial class Scene
             if (heat >= 1.2)
             {
                 roasted = true; heat = 0; PlayArea = Rectangle.Empty;
-                Burst(Grill, "spark", 6); Say(T("say.toasted"), 2.4);
+                Burst(Grill, "spark", 6); Notify(T("notice.toasted"), 2.8, Food!.Roast);
             }
             return;
         }
         if (Dist(Toy, Current.Mouth) > 25 * Unit + ExtraReach * .5f) heat = 0;
         else heat += dt;
-        if (heat >= .18) { Change(Phase.Approach); textEnd = 0; }
+        if (heat >= .18) { Change(Phase.Approach); popupEnd = 0; }
     }
 
     void DrawGrill(Graphics g)

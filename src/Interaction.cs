@@ -32,7 +32,7 @@ internal sealed partial class Scene
         roasted = false; heat = 0; Toy = previousPointer;
         Change(Phase.Offer); Loop("watch");
         if (NeedsGrill) PlayArea = GrillBounds;
-        Say(item.Roast.Length > 0 ? T("say.roast") : T("say.feed"), 2.3);
+        Notify(item.Roast.Length > 0 ? T("notice.roast") : T("notice.feed"), 3.4, item.Roast.Length > 0 ? "grill" : item.Icon);
     }
     public void Play(Item item)
     {
@@ -43,11 +43,11 @@ internal sealed partial class Scene
         switch (item.Template)
         {
             case "pointer_enter":
-                effectUntil = 0; Emit(); Say(T("say.ring")); break;
+                effectUntil = 0; Emit(); Notify(T("notice.ring"), icon: variant); break;
             case "throw_return":
-                PrepareThrow(); Say(T("say.throw"), 3); break;
+                PrepareThrow(); Notify(T("notice.throw"), 3, variant); break;
             case "chase":
-                Toy = previousPointer; StartChase(); Say(T("say.chase"), 3); break;
+                Toy = previousPointer; StartChase(); Notify(T("notice.chase"), 3, variant); break;
         }
     }
     void Emit()
@@ -60,7 +60,7 @@ internal sealed partial class Scene
         Interacted();
         if (!CanUseToy(p)) return;
         if (phase == Phase.Float) { WinPoint(); return; }
-        Picking = true; press = last = p; mouseTime = Now; velocity = default; textEnd = 0;
+        Picking = true; press = last = p; mouseTime = Now; velocity = default; popupEnd = 0;
     }
     public void ToyUp(Point p)
     {
@@ -78,11 +78,11 @@ internal sealed partial class Scene
         var game = Game!;
         if (game.Template != "pointer_enter") Burst(Toy, "spark", 9);
         if (game.Template == "chase") chaseStart = previousPointer;
-        Score++; textEnd = 0;
+        Score++; popupEnd = 0;
         if (Score >= game.Rounds)
         {
             ApplyCare(CareKind.Game, game); PlayArea = Rectangle.Empty;
-            Change(Phase.Done); Once("jump"); Say(T("say.done", Pet.LabelOf(game)), 1.45);
+            Change(Phase.Done); Once("jump"); Notify(T("notice.done", Pet.LabelOf(game)), icon: "star");
             Burst(new(X, Y - 80 * Unit), "star", 6); return;
         }
         if (game.Template == "throw_return") { PrepareThrow(returning: true); return; }
@@ -113,26 +113,29 @@ internal sealed partial class Scene
                 q = Math.Min(1, t / .24f); Toy = Arc(from, mouth, q, 7 * Unit);
                 if (q < 1) break;
                 Item item = Food!;
-                if (!ApplyCare(item.FoodKind, item))
+                var result = ApplyCare(item.FoodKind, item);
+                if (!result.Allowed)
                 {
                     Once("full"); Change(Phase.Bat); to = Offset(135, 28);
+                    Notify(T(result.TooFull ? "notice.full" : "notice.digest"), icon: "bowl");
                     break;
                 }
                 Once(item.Animation); Burst(mouth, item.Animation == "chill" ? "snow" : "heart", 5);
                 if (item.FoodKind == CareKind.Toy)
                 {
-                    Change(Phase.Bat); to = Offset(195, 19); Say(T("say.toy"), 1.25);
+                    Change(Phase.Bat); to = Offset(195, 19); ShowReaction("ball");
                 }
                 else
                 {
                     effect = item.Effect; effectUntil = Now + item.Seconds;
                     Change(Phase.Done);
-                    if (effect == "frost") Say(T("say.frost"), 1.6);
+                    if (effect == "frost") Notify(T("notice.frost"), icon: "snow");
+                    else ShowReaction("heart");
                 }
                 break;
             case Phase.Bat:
                 q = Math.Min(1, t / .88f); Toy = Arc(from, to, q, 38 * Unit);
-                if (t > 1.25 && !HeldInZone) Cancel();
+                if (t > 1.25 && !HeldInZone) Cancel(keepPopup: true);
                 break;
             case Phase.Emit:
                 Toy = mouth;
@@ -163,7 +166,7 @@ internal sealed partial class Scene
                 UpdateChase(cursor, dt);
                 break;
             case Phase.Done:
-                if (t > 1.55 && !HeldInZone) Cancel();
+                if (t > 1.55 && !HeldInZone) Cancel(keepPopup: true);
                 break;
         }
     }

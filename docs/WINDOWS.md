@@ -37,7 +37,7 @@ Food, rings, thrown toys and lights travel across the desktop. The corner marks 
 
 - Right-click inside or press Esc to put away a toy. The active app can also receive Esc. A recent release point may retain a small guard for the Windows double-click interval.
 - Move food directly to the mouth. If a grill appears, keep the food there until the bar fills, then move it to the pet. Toasting alone never awards care.
-- A quick flick sends a toy farther. The pet runs to the landing spot, picks it up and presents it again. A light follows the pointer. Guide it above a reachable ledge for a climb, then pause near the pet. Move again to start another catch. Position lock prevents starting either moving game.
+- A quick flick sends a toy farther. The pet runs to the landing spot and picks it up. In chase games, guide the light above a reachable ledge for a climb, then pause near the pet. Sprig's star and firefly games end after one pickup or catch. In multi-round games, wait for the next toy or move the pointer again. Position lock prevents starting either moving game.
 - Rings fly across the desktop and can visit other screens. The marks dim after 15 seconds of inactivity. Play normally ends after 30 seconds without input. A held drag does not time out.
 - Use the ball icon under exploration settings for a clearer border. Global click-through takes priority. Click the tray icon to recall the pet and restore interaction.
 - An invalidated ledge can interrupt play after the current press. Interrupted actions do not earn rewards.

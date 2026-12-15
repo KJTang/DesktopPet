@@ -43,7 +43,7 @@ internal sealed partial class Scene
             (ExternalPress || menu) && Action == "run")
             StopAutonomy();
 
-        if (!ReadyToRoam || menu || Air || Exploring || hovered != Status.None || !Desk.Contains(p))
+        if (!ReadyToRoam || menu || Air || Exploring || !Desk.Contains(p))
         {
             pointerSample = null;
             motionAt = double.NegativeInfinity;

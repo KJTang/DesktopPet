@@ -140,16 +140,15 @@ internal static class WindowChecks
                             s.User.PetCursor = false;
                             Expect(host.CursorAt(halo) == Cursors.Default.Handle, "pointer preference disabled");
                             s.User.PetCursor = true;
-                            s.Care.Change(-43, -16, -51);
-                            var status = s.StatusBadges().First();
-                            s.Step(s.Now + .02, .02f, status.Center);
-                            s.Step(s.Now + .2, .02f, status.Center);
+                            s.ShowReaction("bowl", "brokenheart");
                             host.RenderLayers();
-                            Probe(status.Center, false, "care icon is click-through");
-                            var tip = s.StatusTip(status);
-                            Expect(!tip.IsEmpty, "care tooltip appears without clicking");
-                            Probe(new(tip.Left + 20, tip.Top + 20), false, "care tooltip is click-through");
-                            s.Care.Change(43, 16, 51);
+                            var bubble = s.PopupBounds;
+                            Expect(!bubble.IsEmpty && s.NoticeText == null, "icon-only care bubble visible");
+                            Probe(new(bubble.Left + 22, bubble.Top + 20), false, "reaction icons are click-through");
+                            s.Notify(T("welcome"), icon: "paw");
+                            host.RenderLayers();
+                            var notice = s.PopupBounds;
+                            Probe(new(notice.Left + 70, notice.Top + 20), false, "system notice is click-through");
                             s.Play(ring); break;
                         case 2:
                             Expect(s.Busy, "active round");

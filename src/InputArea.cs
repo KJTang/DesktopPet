@@ -99,7 +99,7 @@ internal sealed partial class Scene
     bool BeginPlay(Item? game)
     {
         if (TravelLocked || Air || Held || PointerDisabled) return false;
-        if (game?.NeedsMovement == true && User.Locked) { Say(T("warn.lock")); return false; }
+        if (game?.NeedsMovement == true && User.Locked) { Notify(T("warn.lock")); return false; }
         Cancel(); StandStill(); FaceRoom();
         PlayArea = Rectangle.Empty;
         lastInput = Now; previousPointer = Cursor.Position;

@@ -171,16 +171,12 @@ internal sealed class Needs : IJsonOnDeserialized
 internal sealed partial class Scene
 {
     public Needs Care => User.GetNeeds(Pet.Id);
-    double cueEnd;
-    string cueIcon = "";
-    bool alternateNeed;
 
-    bool ApplyCare(CareKind kind, Item? item = null)
+    CareQuote ApplyCare(CareKind kind, Item? item = null)
     {
         var quote = Care.Settle(kind, item, DateTimeOffset.UtcNow);
-        if (!quote.Allowed) return false;
-        if (quote.Refreshes || kind != CareKind.Touch) User.Save();
-        return true;
+        if (quote.Allowed && (quote.Refreshes || kind != CareKind.Touch)) User.Save();
+        return quote;
     }
 
     bool ShowNeed()
@@ -199,29 +195,19 @@ internal sealed partial class Scene
         };
         if (Pet.Reactions.TryGetValue(state, out var custom))
             (motion, icon) = (custom.Animation, custom.Icon);
-        // Combine a physical cue with the emotional pose, or alternate for old packs.
+        // Show simultaneous needs together without creating a second prompt.
+        string extra = "";
         if (n.Hungry && !n.Tired && n.Feeling != "normal")
         {
             string emotion = Pet.Reactions.GetValueOrDefault(n.Feeling)?.Animation ??
                              (n.Feeling == "sad" ? "watch" : "play");
             if (Pet.Motions.ContainsKey(emotion)) motion = emotion;
-            else if (alternateNeed) icon = n.Feeling == "sad" ? "puff" : "happy";
-            alternateNeed = !alternateNeed;
+            extra = n.Feeling == "sad" ? "brokenheart" : "heart";
         }
         Once(motion);
         if (n.Feeling == "happy" && !n.Tired) Burst(Current.At(85, 40), state == "happy" ? icon : "heart", 3);
         if (state == "happy" && Pet.Games.Count > 0) icon = Pet.Games[rng.Next(Pet.Games.Count)].Icon;
-        cueIcon = icon;
-        cueEnd = Now + 2.6;
+        ShowReaction(icon, extra, 3.8, automatic: true);
         return true;
-    }
-
-    void DrawNeed(Graphics g)
-    {
-        if (Now >= cueEnd || User.Focus || Held || Busy || preview || Air || Task != null || Sleeping) return;
-        float age = (float)(2.6 - cueEnd + Now);
-        float side = Right ? 1 : -1;
-        float lift = Care.Feeling == "sad" ? 102 - age * 13 : 108 + MathF.Sin(age * 6) * 6;
-        Pet.DrawItem(g, cueIcon, X + side * 43 * Unit, Y - lift * Unit, 30 * Unit, age);
     }
 }

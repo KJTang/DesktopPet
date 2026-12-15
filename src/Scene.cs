@@ -57,11 +57,11 @@ internal sealed partial class Scene
     {
         StandStill();
         Cancel(); var now = DateTimeOffset.UtcNow;
-        if (index < 0) { User.Stop(now); Say(T("say.rest")); }
+        if (index < 0) { User.Stop(now); Notify(T("notice.rest"), icon: "moon"); }
         else
         {
             var a = Pet.Activities[index]; User.Start(index, a.Minutes * 60, now);
-            Say(Pet.LabelOf(a));
+            Notify(T("notice.task", Pet.LabelOf(a)), icon: a.Icon);
         }
         User.Save(); Loop(Task?.Animation ?? "idle");
     }
@@ -72,7 +72,7 @@ internal sealed partial class Scene
     public void Loop(string key)
     {
         if (key is not ("nap" or "sleep")) resting = ManualSleep = false;
-        Action = key; since = Now; until = 0; preview = autoPose = false; cueEnd = 0;
+        Action = key; since = Now; until = 0; preview = autoPose = false;
     }
     public void Once(string key)
     {
@@ -91,19 +91,26 @@ internal sealed partial class Scene
         ManualSleep = manual;
         resting = true;
         Once("nap");
+        if (manual || !User.Focus && Care.CueDelay <= 0)
+            ShowReaction("moon", seconds: 3.4, automatic: !manual);
     }
     public void Wake()
     {
         stayAwake = Now + 60;
         Once("wake");
-        if (!User.Focus) Burst(Current.Mouth, "note", 3);
+        if (!User.Focus)
+        {
+            ShowReaction("happy");
+            Burst(Current.Mouth, "note", 3);
+        }
     }
-    public void Cancel()
+    public void Cancel(bool keepPopup = false)
     {
         bool roaming = DesktopGame;
         if (roaming) { StandStill(); if (Support == null) Clamp(); }
         PlayArea = Rectangle.Empty;
-        Game = null; Food = null; Picking = false; parts.Clear(); textEnd = 0; stroke = 0;
+        Game = null; Food = null; Picking = false; parts.Clear(); stroke = 0;
+        if (!keepPopup) popupEnd = 0;
         ResumeClock(); Loop(Task?.Animation ?? "idle"); decision = Now + 8;
         if (roaming && !User.Locked && Support == null && Y < Desk.Bottom) BeginFall();
     }
@@ -194,8 +201,6 @@ internal sealed partial class Scene
         }
         if (Action == "watch" && Now >= walkUntil) Loop("idle");
         if (User.Focus || ExternalPress || PointerDisabled || Now < quietUntil) return;
-        // Give the reader time without letting an unattended pointer pin the pet.
-        if (hovered != Status.None && Now - lastPointerMove < 8) return;
         if (User.AutonomousActivities && Now > nextLook && Math.Abs(p.X - X) > User.Size * .6 && Math.Abs(p.X - X) < User.Size * 2 && Math.Abs(p.Y - Y) < 1.5 * User.Size)
         {
             Right = p.X > X; nextLook = Now + 1;
@@ -271,14 +276,14 @@ internal sealed partial class Scene
         if (Dragging || Held) Pull(p);
         parts.RemoveAll(f => now > f.Start + f.Life);
         if (!Held) Follow();
-        UpdateStatusHover(p, menu);
+        menuOpen = menu;
         ObserveActivity(p, menu, resumed);
         if (DesktopGame) { UpdateToy(p, dt); return; }
         if (!Held && !Busy && !preview && Travel(dt, p, menu)) return;
         if (!Held && !menu && !preview) Physics(dt);
         if (Air || Held || preview) return;
         if (Busy) { UpdateToy(p, dt); return; }
-        if (!menu && !Sleeping && !User.Focus && !ExternalPress && !PointerDisabled && hovered == Status.None)
+        if (!menu && !Sleeping && !User.Focus && !ExternalPress && !PointerDisabled)
         {
             Pose pose = Current;
             Stroke(p, pose);
@@ -290,8 +295,6 @@ internal sealed partial class Scene
 
     record Particle(PointF Point, string Icon, double Start, double Life, float Dx, float Dy);
     readonly List<Particle> parts = [];
-    string text = ""; double textEnd;
-    public void Say(string msg, double seconds = 2.4) { text = msg; textEnd = Now + seconds; }
     void Burst(PointF point, string id, int n)
     {
         for (int i = 0; i < n; i++)
@@ -306,11 +309,11 @@ internal sealed partial class Scene
         int x = (int)X, y = (int)Y;
         var area = new Rectangle(x - extent, y - 2 * extent, 2 * extent, 2 * extent + extent / 3);
         if (!PlayArea.IsEmpty && Game?.Template != "pointer_enter") area = Rectangle.Union(area, PlayArea);
-        foreach (var badge in StatusBadges())
+        var popup = PopupBounds;
+        if (!popup.IsEmpty)
         {
-            area = Rectangle.Union(area, badge.Bounds);
-            var tip = StatusTip(badge);
-            if (!tip.IsEmpty) area = Rectangle.Union(area, tip);
+            int margin = (int)Math.Ceiling(12 * popupScale);
+            area = Rectangle.Union(area, Rectangle.Inflate(popup, margin, margin));
         }
         if (route == Route.Load && destination is { } d)
             area = Rectangle.Union(area, new Rectangle((int)goal - User.Size, d.Y - 12, User.Size * 2, 24));
@@ -329,7 +332,6 @@ internal sealed partial class Scene
             g.FillEllipse(shade, X - 39 * Unit, Y - 4 * Unit, 78 * Unit, 7 * Unit);
         }
         pose.Draw(g, Pet, Action, Now - since);
-        DrawNeed(g);
         float side = Right ? 1 : -1;
         if (Task is { } task && !Busy && !Dragging && !Air)
         {
@@ -338,7 +340,6 @@ internal sealed partial class Scene
             Pet.DrawItem(g, task.Icon, propX, Y - 26 * Unit, 56 * Unit, Now);
             if (!User.Focus) Props.Draw(g, task.Animation == "study" ? "note" : "spark", propX, Y - (61 + 5 * (float)Math.Sin(Now * 3)) * Unit, 18 * Unit, Now);
         }
-        if (Sleeping) Props.Draw(g, "zzz", X + side * 28 * Unit, Y - 113 * Unit, 36 * Unit, Now);
         if (Action == "chill" && Now - since > .35) Props.Draw(g, "snow", pose.Mouth.X + side * 25 * Unit, pose.Mouth.Y, 27 * Unit, Now);
         if (!Busy && Effect != "" && Now < effectUntil && Task == null && !Sleeping)
             Props.Draw(g, Effect == "frost" ? "snow" : "spark", X - side * 49 * Unit, Y - 108 * Unit, 19 * Unit, Now);
@@ -348,19 +349,6 @@ internal sealed partial class Scene
             float p = (float)((Now - f.Start) / f.Life);
             Pet.DrawItem(g, f.Icon, f.Point.X + f.Dx * p * Unit, f.Point.Y + (f.Dy * p + 12 * p * p) * Unit, Math.Max(4, (1 - p * .75f) * (f.Icon == "dot" ? 11 : 22) * Unit), Now - f.Start);
         }
-        var badges = StatusBadges();
-        if (textEnd > Now && hovered == Status.None)
-        {
-            float size = Math.Clamp(13 * Unit, 12, 18);
-            using Font font = new(Locale.FontName, size, FontStyle.Regular, GraphicsUnit.Pixel);
-            int w = (int)Math.Min(Math.Min(area.Width - 10, Desk.Width - 10), g.MeasureString(text, font).Width + 28);
-            float xx = Math.Clamp(X - w * .5f, Desk.Left + 4, Desk.Right - w - 4);
-            float top = Y - Unit * 132 - size - 20;
-            if (badges.Length > 0) top = Math.Min(top, badges[0].Bounds.Top - size - 22);
-            var rect = new RectangleF(xx, Math.Max(Desk.Top + 3, top), w, size + 16);
-            Ui.Box(g, rect, Color.FromArgb(243, 36, 34, 44), 11);
-            Ui.Label(g, text, font, Color.White, rect, true);
-        }
-        DrawStatusBadges(g, badges);
+        DrawPopup(g);
     }
 }

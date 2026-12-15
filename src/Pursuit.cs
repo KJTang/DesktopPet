@@ -121,7 +121,7 @@ internal sealed partial class Scene
         bool reachable = Toy.Y >= Y - User.Size * 1.05f && Toy.Y <= Y + 6;
         if (near && !reachable && Now >= nextHint)
         {
-            Say(T("say.lower"), 2); nextHint = Now + 6;
+            Notify(T("notice.lower"), 2, "light"); nextHint = Now + 6;
         }
         if (!near || !reachable || Dist(Toy, cursor) > 7 * Unit) catchTime = 0;
         else catchTime += dt;

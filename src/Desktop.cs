@@ -121,7 +121,7 @@ internal sealed class Desktop : Layer
         art.Bounds = World.Area();
         Shown += (_, _) =>
         {
-            clock.Start(); tray.Visible = true; World.Say(T("welcome"), 3.6);
+            clock.Start(); tray.Visible = true; World.Notify(T("welcome"), 3.6, "paw");
             if (Library.Warnings.Count > 0) Warn(string.Join("\n", Library.Warnings));
             Tick(); timer.Start();
         };
@@ -168,7 +168,7 @@ internal sealed class Desktop : Layer
         profile.Language = choice;
         Locale.Select(choice);
         LocalizeTray();
-        World.Say(Locale.Native(Locale.Code), 1);
+        World.Notify(T("notice.language", Locale.Native(Locale.Code)), 1.8);
         World.Save();
         if (menu.Visible) menu.Redraw();
     }
@@ -241,7 +241,7 @@ internal sealed class Desktop : Layer
         PassThrough = !PassThrough;
         World.PointerDisabled = PassThrough;
         if (PassThrough) { menu.Hide(); World.Cancel(); }
-        through.Checked = PassThrough; World.Say(PassThrough ? T("through.on") : T("through.off"));
+        through.Checked = PassThrough; World.Notify(PassThrough ? T("through.on") : T("through.off"), icon: "pointer");
     }
     public void Recall()
     {
@@ -270,7 +270,7 @@ internal sealed class Desktop : Layer
         World.PointerDisabled = PassThrough;
         scanAt = refresh = 0;
         World.Step(clock.Elapsed.TotalSeconds, 0, Cursor.Position, true, true);
-        World.Once("wave"); World.Say(pet.DisplayName + "  ·  " + World.Tag);
+        World.Once("wave"); World.Notify(T("notice.selected", pet.DisplayName), icon: "paw");
         World.Save(); ChangeIcon();
     }
     public void Reload()
@@ -281,7 +281,7 @@ internal sealed class Desktop : Layer
             var lib = new Library(Library.PathRoot);
             var old = Library; Library = lib; SelectPet(profile.Pet); old.Dispose();
             if (lib.Warnings.Count != 0) Warn(string.Join("\n", lib.Warnings));
-            else World.Say(T("packs", lib.Pets.Count));
+            else World.Notify(T("packs", lib.Pets.Count));
         }
         catch (Exception e) { Warn(e.Message); }
     }

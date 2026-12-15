@@ -67,8 +67,8 @@ Focus, position lock, click-through, meals, games, sleep and scheduled activitie
 Move between monitors while playing. The pet and the targets inside corner marks catch clicks. The rest of the desktop stays usable. Press Esc or right-click the pet to stop. Unlock the pet's position for fetch and chase.
 
 - **Feed.** Food follows the pointer without a click. Pause at the mouth to feed. For food marked “Grill first”, hover over the grill for 1.2 seconds until the meter fills, then move to the mouth.
-- **Fetch.** Drag and flick a toy, pause before releasing to drop it, or click for a quick toss. Your pet runs after the bouncing toy. Each pickup scores once. Wait for the toy to come back into play before throwing again.
-- **Chase.** Lead the light with the pointer and pause for a catch. Guide it above a reachable window ledge to encourage a climb or jump. Lower it if there is no route. Move again after each catch.
+- **Fetch.** Drag and flick a toy, pause before releasing to drop it, or click for a quick toss. **Catch a star** ends on the first pickup. In multi-round games, wait for the toy to return before throwing again.
+- **Chase.** Lead the light with the pointer and pause for a catch. Guide it above a reachable window ledge to encourage a climb or jump. Lower it if there is no route. **Fireflies** ends on the first catch. In multi-round games, move again to start the next round.
 - **Rings.** Guide the pointer through the middle or click a ring. Later rings can fly to other monitors.
 
 See [Sprig’s grill and progress bar](docs/grill.png) and the [window and input guide](docs/WINDOWS.md) for gestures, settings, and limitations.
@@ -90,7 +90,9 @@ See [Sprig’s grill and progress bar](docs/grill.png) and the [window and input
 
 Mochi has 37 animations across 275 frames. Watch for a hungry glance, a playful hop, or a sleepy stretch. Each pet keeps its own stats, and they stay unchanged while the app is closed.
 
-**Hover over a care icon beside your pet** to see the current value, which actions are affected, and how to recover. A bowl indicates hunger, a broken heart indicates low mood, and a moon indicates fatigue or an automatic nap. Multiple icons can appear together and clear independently. Both the icons and their tips let clicks pass through. [See Mochi’s fatigue tooltip](docs/en-status.png).
+**Right-click your pet and hover over Food, Mood or Energy** to see the current value, affected actions and recovery conditions in the menu header. Move away to dismiss the tip or click the meter for details.
+
+Light bubbles show pet reactions using icons only. Dark system notices display instructions, restrictions and results. Both disappear automatically and let clicks pass through. [View the energy tooltip](docs/en-status.png).
 
 <p align="center">
   <img src="docs/en-home.png" alt="Pet menu with fullness, mood, energy, and six activity buttons" width="306">

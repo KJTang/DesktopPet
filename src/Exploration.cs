@@ -333,18 +333,18 @@ internal sealed partial class Scene
         if (key == "down")
         {
             bool elevated = Support != null || OnWall || Y < Desk.Bottom;
-            if (User.Locked) { Say(T("warn.lock")); return; }
+            if (User.Locked) { Notify(T("warn.lock")); return; }
             Detach();
             if (elevated) BeginFall(true); else Once("wave");
             return;
         }
         if (key == "rise") { if (Sitting) SetRoute(Route.Rise, "stand_up"); else StandStill(); placedUntil = Now + 60; return; }
-        if (User.Locked || User.ExploreMode == 0) { Say(T("warn.explore")); return; }
-        if (Busy || Task != null || Sleeping || Air || Held || OnWall || TravelLocked) { Say(T("warn.busy")); return; }
+        if (User.Locked || User.ExploreMode == 0) { Notify(T("warn.explore")); return; }
+        if (Busy || Task != null || Sleeping || Air || Held || OnWall || TravelLocked) { Notify(T("warn.busy")); return; }
         StandStill(); manual = true; placedUntil = Now + 60;
         if (key == "sit" || key == "look") { Sit(true, key == "look"); return; }
         if (key == "climb" ? Climb() : PlanJump()) return;
-        StandStill(); Say(key == "climb" ? T("warn.wall") : T("warn.ledge"));
+        StandStill(); Notify(key == "climb" ? T("warn.wall") : T("warn.ledge"));
     }
     void Autonomous(Point p)
     {
