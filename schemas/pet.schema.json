@@ -1,0 +1,458 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "desktoppet pet.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "minLength": 1
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-zA-Z0-9._-]{1,64}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string"
+    },
+    "cursor": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional pointer theme. Put cursor.png and optionally cursor-down.png next to pet.json to override it.",
+      "properties": {
+        "theme": { "enum": ["paw", "capsule"], "default": "paw" },
+        "hotspot": {
+          "type": "array",
+          "description": "Tip [x,y] in the original custom PNG, measured from the top left. Both coordinates must be inside the image.",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "integer", "minimum": 0, "maximum": 127 },
+          "default": [1, 1]
+        }
+      }
+    },
+    "accent": {
+      "type": "string",
+      "pattern": "^[A-Fa-f0-9]{6}$"
+    },
+    "careLabel": {
+      "type": "string",
+      "minLength": 1
+    },
+    "titles": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "head": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 191
+        },
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 207
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "tailEffect": {
+      "type": "string",
+      "minLength": 1
+    },
+    "touchEffect": {
+      "type": "string",
+      "minLength": 1
+    },
+    "strokeMotion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "greeting": {
+      "type": "string",
+      "minLength": 1
+    },
+    "signature": {
+      "type": "string",
+      "minLength": 1
+    },
+    "idleActions": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "reactions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "hungry": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "animation",
+            "icon"
+          ],
+          "properties": {
+            "animation": {
+              "type": "string",
+              "minLength": 1,
+              "not": {
+                "enum": [
+                  "nap",
+                  "sleep",
+                  "run"
+                ]
+              }
+            },
+            "icon": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "sad": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "animation",
+            "icon"
+          ],
+          "properties": {
+            "animation": {
+              "type": "string",
+              "minLength": 1,
+              "not": {
+                "enum": [
+                  "nap",
+                  "sleep",
+                  "run"
+                ]
+              }
+            },
+            "icon": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "happy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "animation",
+            "icon"
+          ],
+          "properties": {
+            "animation": {
+              "type": "string",
+              "minLength": 1,
+              "not": {
+                "enum": [
+                  "nap",
+                  "sleep",
+                  "run"
+                ]
+              }
+            },
+            "icon": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "tired": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "animation",
+            "icon"
+          ],
+          "properties": {
+            "animation": {
+              "type": "string",
+              "minLength": 1,
+              "not": {
+                "enum": [
+                  "nap",
+                  "sleep",
+                  "run"
+                ]
+              }
+            },
+            "icon": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "foods": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label",
+          "icon"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "icon": {
+            "type": "string",
+            "minLength": 1
+          },
+          "fullness": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100
+          },
+          "mood": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100
+          },
+          "energy": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100
+          },
+          "animation": {
+            "type": "string",
+            "minLength": 1
+          },
+          "onDrop": {
+            "enum": [
+              "eat",
+              "bat"
+            ]
+          },
+          "roast": {
+            "type": "string",
+            "minLength": 1
+          },
+          "effect": {
+            "type": "string",
+            "minLength": 1
+          },
+          "seconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 600
+          },
+          "kind": {
+            "enum": [
+              "meal",
+              "snack",
+              "toy"
+            ],
+            "description": "Omit for v0.2 inference. onDrop=bat always selects toy."
+          }
+        }
+      }
+    },
+    "games": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label",
+          "icon",
+          "template"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "icon": {
+            "type": "string",
+            "minLength": 1
+          },
+          "fullness": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100
+          },
+          "mood": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100
+          },
+          "energy": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100
+          },
+          "template": {
+            "enum": [
+              "pointer_enter",
+              "throw_return",
+              "chase"
+            ]
+          },
+          "rounds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "variants": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "activities": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label",
+          "icon",
+          "animation"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "icon": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 180
+          },
+          "animation": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "expressionLayer": {
+      "type": "string"
+    },
+    "exploration": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "canClimb": {
+          "type": "boolean"
+        },
+        "canJump": {
+          "type": "boolean"
+        },
+        "canSit": {
+          "type": "boolean"
+        },
+        "grip": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 95
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 196
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "seat": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 191
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 197
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "preferredHeight": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "activity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "behaviors": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "climbWall": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "jumpWindow": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "sitOnEdge": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "lookDown": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          }
+        }
+      }
+    }
+  }
+}

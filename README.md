@@ -1,0 +1,168 @@
+# desktoppet
+
+A tiny, moddable pixel pet for Windows that lives on your desktop and runs entirely offline.
+
+<p align="center">
+  <img src="docs/mochi.gif" width="192" alt="Mochi the orange-and-white cat waving, chasing a toy, and curling up for a nap">
+</p>
+
+Meet **Mochi**, the cat in the public edition. Toss a ball of yarn and Mochi will bat it back. Offer a fish biscuit and watch it disappear. Try an ice berry and you might discover that your cat considers it a toy.
+
+**Built entirely through vibe coding with OpenAI Codex.** The creator described the experience, tried each build, and guided the changes in plain language. Codex wrote all the code, including the Windows app, Mochi’s pixel animation tools, the tests, and the release scripts.
+
+[Quick start](#quick-start) · [Window exploration](#window-exploration) · [Care](#care) · [Make a pet](#make-a-pet) · [Build from source](#build-from-source) · [MIT license](LICENSE)
+
+## Easier clicks in v0.4.1
+
+Mochi's paw pointer appears over the pet, active toys, food, and clickable menu controls. The tip marks the click point. The badge changes when you press. Empty space inside a game still blocks stray clicks, but keeps the normal arrow.
+
+<p align="center"><img src="docs/pointers.png" width="288" alt="Paw cursor on dark and light backgrounds, with the pressed state in the middle"></p>
+
+Open **Settings → Exploration settings** and use the bottom row to cycle between Compact, Comfortable (default), and Wide, or turn the themed pointer off. The pointer only changes inside desktoppet. [Custom PNG cursors](MODDING.md#cursor) can be supplied per pet.
+
+## Window exploration
+
+**New in v0.4** · Drag Mochi close to the top edge of a window. When a short line appears, release slowly. Mochi can sit there, ride along when you move the window, and land on the next available ledge when you minimize it.
+
+<p align="center">
+  <img src="docs/exploration.gif" alt="Mochi climbing, peeking over a ledge and sitting on a sample window" width="336">
+</p>
+
+The animation above uses an illustrative window frame. For an easy first jump, move a wide, non-maximized window so its top edge is about one pet height above the taskbar. Keep the area above it clear. Open the feather menu and choose the star. A high ledge may need an intermediate step or a climb up the window's exposed left side.
+
+<p align="center">
+  <img src="docs/explore.png" alt="Jump, climb, sit, look down, return to ground and motion preview" width="306">
+  <img src="docs/roam.png" alt="Exploration mode, wall climbing, ledges and play-area contrast" width="306">
+</p>
+
+**Play without clicking through.** When you choose food or a game, four corner marks show the local play area. Empty space inside, including the middle of a ring, catches clicks without awarding points. Right-click inside to stop. The rest of your desktop stays usable. See the [window and input guide](docs/WINDOWS.md) for gestures, settings, and limitations.
+
+## Quick start
+
+**Windows 10 or 11, x64.** The portable build includes the .NET runtime. No account, internet connection, or Codex installation is needed to play. The current app menus are in Simplified Chinese.
+
+1. Get the Windows x64 ZIP from **Releases**, if available. You can also download the `desktoppet-win-x64` artifact from a successful **Windows desktop build** run under **Actions**.
+2. Extract the entire ZIP to a writable folder. Keep `desktoppet.exe` and the `Pets` folder together.
+3. Run `desktoppet.exe`. Look near the lower-right corner of the screen that contains your pointer. Right-click the pet to open its menu.
+
+**Lost your pet?** Click the system tray icon to bring it to the current screen and turn off click-through mode. Right-click the tray icon to open settings or quit.
+
+## Life on your desktop
+
+Mochi has 37 animations across 275 frames. Watch for a hungry glance, a playful hop, or a sleepy stretch. Fullness, mood, and energy appear in the menu only. Each pet keeps its own stats, and they stay unchanged while the app is closed.
+
+<p align="center">
+  <img src="docs/menu.png" alt="Pet menu with fullness, mood, energy, and six activity buttons" width="306">
+  <img src="docs/settings.png" alt="Settings with launch at sign-in, size, focus mode, position lock, full-screen hiding, and click-through" width="306">
+</p>
+
+| Try this | What happens |
+| --- | --- |
+| Click, double-click, or stroke the pet’s head | Click to say hello or double-click for a signature move. Move the pointer back and forth on the head for about a second to pet it. |
+| Drag and release | Carry your pet between monitors or give it a gentle toss. Scroll over it to resize. |
+| Feed | Drag food to its mouth or wait for it to eat on its own. |
+| Play | Toss yarn or guide a light around the screen. The menu shows the current reward and energy cost before you start. |
+| Study or work | Keep each other company. Shared activity time earns new titles at 10 minutes, 1 hour, 5 hours, and 20 hours. |
+| Rest | Sleep restores energy. Click to wake your pet after a scheduled nap. It wakes on its own after dozing off. |
+| Right-click or press Esc | Put away a toy or close the menu. The active app may also receive Esc. |
+
+**Focus mode** reduces wandering and spontaneous reactions. You can also lock the pet in place, let clicks pass through it, or hide it while a full-screen app is active.
+
+**Launch at sign-in** is off by default. To enable it, open Settings using the gear button and turn on the top switch. This creates `desktoppet.lnk` in your Windows user’s Startup folder. You can inspect it with **Win + R** → `shell:startup`. Turn the switch off before moving the app, then turn it back on at the new location.
+
+## Care
+
+**A meal takes care of hunger. A nap restores energy. Mood grows over several visits.** New pets start with 72 fullness, 40 mood, and 75 energy. Right-click your pet and select any meter to see how it changes, what you can do next, and how long a cooldown has left.
+
+<p align="center">
+  <img src="docs/mood.png" alt="Mood details with rolling limits and remaining comfort time" width="306">
+  <img src="docs/food.png" alt="Mochi's meal, toy, and snack with live care previews" width="306">
+</p>
+
+Try a pudding as a first snack. Save the fish biscuit for when fullness drops to 55 or below. Mochi plays with an ice berry, so it counts as attention rather than a meal.
+
+Strokes, food, and games each count once per rolling hour. Together they can add up to **4 mood points per hour and 14 per 24 hours**. You can still play during cooldowns. In our eight-hour simulations, three or four visits spread across the day brought a new pet to its first happy mood on day four or three, respectively. Your results depend on your routine. See the [care guide](docs/CARE.md) for the full rules and examples.
+
+## Make a pet
+
+A minimal pet needs two files. Put a transparent 192 × 208 image named `atlas.png` in `Pets/sprout/`, then save this as `Pets/sprout/pet.json`.
+
+```json
+{
+  "id": "sprout",
+  "name": "Sprout",
+  "careLabel": "Water",
+  "foods": [
+    { "label": "Rainwater", "kind": "meal", "icon": "bowl" },
+    { "label": "Dew", "kind": "snack", "icon": "berry" }
+  ],
+  "games": [
+    { "label": "Chase the light", "icon": "light", "template": "chase", "rounds": 3 }
+  ]
+}
+```
+
+Open **My Pets** at the bottom left of the home menu, then choose **Reload**. You can switch pets without restarting. To start with a full set of animations, copy `Pets/mochi/` and give the copy a unique `id` and `name`. Keep that ID stable so the pet retains its stats. The new `exploration` settings are optional. Older pets can still use platforms without the new climbing or sitting frames.
+
+- [Modding guide](MODDING.md) and [agent instructions](AGENTS.md) cover animation anchors, custom props, needs, game templates, and validation. Both guides are in Simplified Chinese.
+- [Pet schema](schemas/pet.schema.json) and [motion schema](schemas/motions.schema.json) describe the JSON formats for editors and coding agents.
+
+## Build from source
+
+Install the **.NET 10 SDK** on Windows x64. Open PowerShell in the repository root. The initial restore may need NuGet access.
+
+```powershell
+dotnet build src/desktoppet.csproj -c Release
+dotnet run --project src/desktoppet.csproj -c Release
+```
+
+The app uses C#, WinForms, Win32 layered windows, and System.Drawing. The source lives in `src/`. The optional tools in `Tools/Mochi/` use Node.js and `pngjs`. Run `node Tools/Mochi/check.cjs` to check the atlas. Adding `--preview` requires `sharp`. Running `build.cjs` overwrites Mochi’s atlas and motion data.
+
+### Run the checks
+
+Run the last two commands from an interactive Windows desktop. The window test briefly opens its own foreground application for hit testing. Leave the pointer away from the test area.
+
+```powershell
+dotnet run --project src/desktoppet.csproj -c Release -- --check-mod Pets/mochi
+dotnet run --project src/desktoppet.csproj -c Release -- --verify
+dotnet run --project src/desktoppet.csproj -c Release -- --smoke
+dotnet run --project src/desktoppet.csproj -c Release -- --window-test
+```
+
+| Check | Report |
+| --- | --- |
+| Load a pet pack and validate its configuration | `artifacts/mod-check.json` |
+| Test interactions, care, saves, animations, and startup shortcuts | `artifacts/checks/result.txt` |
+| Verify window visibility, menu input, and click-through | `artifacts/smoke/result.txt` |
+| Probe the play area and attach to a separate test window | `artifacts/windows/result.txt` |
+
+Tests use separate saves and a temporary shortcut directory. They leave your Windows startup settings alone. The verification suite includes a legacy save migration, cooldown boundaries, and an eight-day care simulation.
+
+### Package a portable release
+
+```powershell
+.\build.ps1
+Compress-Archive -LiteralPath .\dist\desktoppet-public -DestinationPath .\dist\desktoppet-win-x64.zip -Force
+```
+
+Start with a clean output directory. The script copies the self-contained executable, Mochi, the guides, the schemas, and the license into `dist/desktoppet-public/`. It leaves any existing extra files in place.
+
+On GitHub, the workflow in `.github/workflows/windows.yml` builds and checks pushes and pull requests. It uploads the Windows artifact for each successful run. Maintainers can attach the tested ZIP to a GitHub Release.
+
+## Saves and updates
+
+The public build saves progress in `%LOCALAPPDATA%\desktoppet\profile.json`. The personal build uses `personal.json` in the same directory. Check `pet.log` there if a pack fails to load.
+
+Feeding and play pause study or work. Switching pets ends the current activity and keeps the time earned. If you quit during an activity, offline credit stops at its scheduled end.
+
+**Upgrading** — Quit the old app from the tray. Extract the new release into its own folder, then copy over your custom pet directories without changing their IDs. Keep the new built-in packs unless you have intentionally customized them. If the app path changes, turn launch at sign-in off in the old build and back on in the new one. Version 0.4.1 reads v0.4 saves directly.
+
+On first load of an older save, v0.4 keeps the original alongside it as `profile.json.pre-v04.bak` or `personal.json.pre-v04.bak`. Titles, pet IDs, settings, meters, comfort time and cooldowns carry over. Window attachments are temporary. Mood values below 20 rise to the floor introduced in v0.3. If you roll back, close the app first and use a copy of the backup to restore the old save.
+
+To uninstall, disable launch at sign-in, quit, and remove the app folder. You can keep your local saves for a future installation.
+
+## License
+
+The project’s original code, documentation, and Mochi artwork are available under the [MIT License](LICENSE). You may use, modify, redistribute, and sell them. Include the copyright and permission notices with copies or substantial portions.
+
+Third-party components and separately supplied character artwork remain subject to their own licenses.

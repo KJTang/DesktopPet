@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <AssemblyName>desktoppet</AssemblyName>
+    <RootNamespace>DesktopPet</RootNamespace>
+    <Version>0.4.1</Version>
+    <DefineConstants Condition="'$(Personal)' == 'true'">$(DefineConstants);PERSONAL</DefineConstants>
+    <DebugType>none</DebugType>
+    <ApplicationIcon Condition="Exists('pet.ico')">pet.ico</ApplicationIcon>
+    <NuGetAudit>false</NuGetAudit>
+    <UseSharedCompilation>false</UseSharedCompilation>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Expression.cs" Condition="'$(Personal)' != 'true'" />
+    <Content Condition="'$(PublishSampleOnly)' != 'true'" Include="../Pets/**/*.json;../Pets/**/*.png" Exclude="../Pets/ember/**/*" Link="Pets/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <Content Condition="'$(PublishSampleOnly)' == 'true'" Include="../Pets/mochi/pet.json;../Pets/mochi/motions.json;../Pets/mochi/atlas.png;../Pets/mochi/cursor*.png" Link="Pets/mochi/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <Content Condition="'$(Personal)' == 'true'" Include="../Pets/ember/*.json;../Pets/ember/atlas.png;../Pets/ember/cursor*.png" Link="Pets/ember/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+</Project>

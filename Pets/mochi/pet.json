@@ -1,0 +1,134 @@
+{
+  "id": "mochi",
+  "cursor": { "theme": "paw" },
+  "name": "麻薯",
+  "strokeMotion": "pet",
+  "touchEffect": "happy",
+  "greeting": "wave",
+  "reactions": {
+    "hungry": {
+      "animation": "curious",
+      "icon": "fish"
+    },
+    "sad": {
+      "animation": "watch",
+      "icon": "question"
+    },
+    "happy": {
+      "animation": "play",
+      "icon": "heart"
+    },
+    "tired": {
+      "animation": "stretch",
+      "icon": "zzz"
+    }
+  },
+  "description": "一只爱接球的橘白猫",
+  "careLabel": "喂食",
+  "accent": "A6DFC8",
+  "head": [
+    78,
+    75
+  ],
+  "tailEffect": "heart",
+  "titles": [
+    "新来的毛团",
+    "纸箱学徒",
+    "窗台观察员",
+    "街角巡游家",
+    "月光下的店长"
+  ],
+  "foods": [
+    {
+      "label": "小鱼饼",
+      "icon": "fish",
+      "fullness": 45,
+      "mood": 2,
+      "animation": "eat",
+      "kind": "meal"
+    },
+    {
+      "label": "冰莓",
+      "icon": "berry",
+      "onDrop": "bat",
+      "fullness": 0,
+      "mood": 1,
+      "animation": "play",
+      "effect": "snow",
+      "kind": "toy"
+    },
+    {
+      "label": "小布丁",
+      "kind": "snack",
+      "icon": "pudding",
+      "animation": "eat",
+      "fullness": 12,
+      "mood": 1
+    }
+  ],
+  "games": [
+    {
+      "label": "滚毛线球",
+      "icon": "yarn",
+      "template": "throw_return",
+      "energy": -4,
+      "mood": 3,
+      "rounds": 3,
+      "fullness": -2
+    },
+    {
+      "label": "逗逗光点",
+      "icon": "light",
+      "template": "chase",
+      "rounds": 3,
+      "fullness": -2,
+      "energy": -4,
+      "mood": 3
+    }
+  ],
+  "activities": [
+    {
+      "label": "翻绘本",
+      "icon": "book",
+      "animation": "study",
+      "minutes": 10
+    },
+    {
+      "label": "理书架",
+      "icon": "books",
+      "animation": "work",
+      "minutes": 10
+    }
+  ],
+  "idleActions": [
+    "curious",
+    "stretch",
+    "watch",
+    "jump",
+    "pet",
+    "run",
+    "nap"
+  ],
+  "signature": "play",
+  "exploration": {
+    "canClimb": true,
+    "canJump": true,
+    "canSit": true,
+    "grip": [
+      24,
+      70
+    ],
+    "seat": [
+      96,
+      168
+    ],
+    "preferredHeight": 0.45,
+    "activity": 0.74,
+    "behaviors": {
+      "climbWall": 18,
+      "jumpWindow": 27,
+      "sitOnEdge": 40,
+      "lookDown": 15
+    }
+  }
+}
