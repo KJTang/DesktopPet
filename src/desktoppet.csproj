@@ -8,7 +8,7 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <AssemblyName>desktoppet</AssemblyName>
     <RootNamespace>DesktopPet</RootNamespace>
-    <Version>0.5.0</Version>
+    <Version>0.6.0</Version>
     <DefineConstants Condition="'$(Personal)' == 'true'">$(DefineConstants);PERSONAL</DefineConstants>
     <DebugType>none</DebugType>
     <ApplicationIcon Condition="Exists('pet.ico')">pet.ico</ApplicationIcon>

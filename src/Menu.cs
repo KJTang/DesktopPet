@@ -42,6 +42,7 @@ internal sealed partial class PetMenu : Layer
     int offset;
     float scale;
     const int W = 326, H = 446;
+    static readonly string VersionLabel = "desktoppet   /   " + typeof(PetMenu).Assembly.GetName().Version!.ToString(2);
     Point corner;
     PointF mouse;
     MouseButtons menuPress;
@@ -333,7 +334,7 @@ internal sealed partial class PetMenu : Layer
             if (offset > 0) Link(T("previous"), 147, 75, () => offset -= PageSize);
             if (offset + PageSize < cards.Count) Link(T("next"), 233, 75, () => offset += PageSize);
             if (page is "explore" or "settings") Link(T("roam") + "  ›", 205, 106, () => Open("roam"));
-            else if (cards.Count <= PageSize) Ui.Label(g, "desktoppet   /   0.5", info, muted, new(190, 396, 126, 34), true);
+            else if (cards.Count <= PageSize) Ui.Label(g, VersionLabel, info, muted, new(190, 396, 126, 34), true);
         }
     }
     protected override void Dispose(bool disposing) { if (disposing) { title?.Dispose(); normal?.Dispose(); info?.Dispose(); } base.Dispose(disposing); }

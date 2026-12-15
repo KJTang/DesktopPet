@@ -4,6 +4,8 @@
 
 A tiny, moddable pixel pet for Windows that lives on your desktop and runs entirely offline.
 
+**New in v0.6.0** · Pets can follow the pointer across monitors, climb to reachable windows and reach for a nearby pointer. Feeding and games now use the whole desktop. Hover over a care meter for details. Each click adds 1 mood point, and completing a game adds 10 per round.
+
 <p align="center">
   <img src="docs/samples.gif" width="528" alt="Mochi the orange cat, Sprig the mint dragon, and Taro the lilac rabbit waving, jumping, and dozing off">
 </p>
@@ -22,7 +24,7 @@ A tiny, moddable pixel pet for Windows that lives on your desktop and runs entir
 
 ## Language
 
-Version 0.5 supports **English**, **简体中文**, and **日本語**. Right-click your pet, choose the gear, then the center button at the bottom of Settings. You can also right-click the tray icon and open **Language**. Each choice is listed in its own language.
+The app supports **English**, **简体中文**, and **日本語**. Right-click your pet, choose the gear, then the center button at the bottom of Settings. You can also right-click the tray icon and open **Language**. Each choice is listed in its own language.
 
 Automatic follows the Windows display language at startup. Chinese locales use Simplified Chinese, Japanese locales use Japanese, and other locales use English. Changes take effect immediately and persist in your profile without interrupting an activity. Older packs keep their original labels when a translation is missing.
 
@@ -118,7 +120,7 @@ Light bubbles show pet reactions using icons only. Dark system notices display i
 **A meal restores fullness. A nap restores energy. Click or play to raise mood.** New pets start with 72 fullness, 40 mood, and 75 energy. Right-click your pet and select any meter to see how it changes and what to do next.
 
 <p align="center">
-  <img src="docs/en-mood.png" alt="Mood details with rolling limits and remaining comfort time" width="306">
+  <img src="docs/en-mood.png" alt="Recent mood gains, game rewards and remaining comfort time" width="306">
   <img src="docs/en-food.png" alt="Mochi's meal, toy, and snack with live care previews" width="306">
 </p>
 
@@ -216,7 +218,7 @@ The public build saves progress in `%LOCALAPPDATA%\desktoppet\profile.json`. The
 
 Feeding and play pause study or work. Switching pets ends the current activity and keeps the time earned. If you quit during an activity, offline credit stops at its scheduled end.
 
-**Upgrading** — Quit the old app from the tray. Extract the new release into its own folder, then copy over your custom pet directories without changing their IDs. Keep the new built-in packs unless you have intentionally customized them. If the app path changes, turn launch at sign-in off in the old build and back on in the new one. Version 0.5 reads v0.4 saves directly. Existing saves without a language setting default to Automatic.
+**Upgrading** — Quit the old app from the tray. Extract the new release into its own folder, then copy over your custom pet directories without changing their IDs. Keep the new built-in packs unless you have intentionally customized them. If the app path changes, turn launch at sign-in off in the old build and back on in the new one. Version 0.6 reads v0.4 and v0.5 saves directly. Existing saves without a language setting default to Automatic.
 
 On first load of an older save, v0.4 keeps the original alongside it as `profile.json.pre-v04.bak` or `personal.json.pre-v04.bak`. Titles, pet IDs, settings, meters, comfort time and cooldowns carry over. Window attachments are temporary. Mood values below 20 rise to the floor introduced in v0.3. If you roll back, close the app first and use a copy of the backup to restore the old save.
 
