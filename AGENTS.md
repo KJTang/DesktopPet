@@ -1,5 +1,37 @@
 # desktoppet 维护与 Mod 协作
 
+## GitHub 自动发布
+
+以公开仓库的 `.github/workflows/windows.yml`（Windows desktop build）为准。先用 `git rev-parse --show-toplevel` 和 `git remote get-url origin` 确认操作的是 `KJTang/DesktopPet`。在包含个人版的开发工作区中，公开仓库位于 `dist/github/desktoppet`。直接克隆公开仓库时在克隆根目录执行。
+
+- 分支推送、PR 和手动运行只构建、测试并上传 `desktoppet-win-x64` 产物。只有向远端推送**新建的正式版本标签**才会发布 Release。仅在本地提交或创建标签不会发布。
+- 版本号取自 `src/desktoppet.csproj` 的 `<Version>`。标签使用小写 `v` 加三段数字，例如 `0.5.0` 对应 `v0.5.0`。各段不能有多余前导零。预发布后缀不触发此流程。
+- 发布前检查待发布提交已包含工作流、版本变更和中英文说明。公开包用 `./build.ps1` 构建，当前只含 `mochi`、`sprig`、`taro`。不要混入 `-Personal` 构建、私有素材、存档或本地生成物。
+
+**执行顺序**（PowerShell）。只在用户授权的范围内推送。若用户只要求本地提交、更新文档或验证构建，跳过下列远程发布操作。
+
+1. 在 `master` 上提交准备发布的改动，执行 `git push origin master`。在 Actions 中确认该提交的 Windows desktop build 成功。
+2. 从已验证的提交读取版本。确认本地和远端都没有同名标签，查询失败时先排查错误。
+
+```powershell
+$commit = git rev-parse HEAD
+$project = [xml]((git show "${commit}:src/desktoppet.csproj") -join "`n")
+$tag = "v$($project.Project.PropertyGroup.Version)"
+git tag --list $tag
+git ls-remote --tags --refs origin "refs/tags/$tag"
+```
+
+3. 确认 `$commit` 与通过检查的提交一致后，在同一终端执行。第二条命令会触发公开发布。
+
+```powershell
+git tag -a $tag $commit -m "desktoppet $tag"
+git push origin "refs/tags/$tag"
+```
+
+4. 标签构建会校验版本、公开宠物、离线测试和便携包。仅发布任务使用内置 `GITHUB_TOKEN` 的 `contents: write` 权限。它会核对 EXE 版本及标签指向，生成发行说明并上传 `desktoppet-<版本号>-win-x64.zip` 和同名 `.zip.sha256`。在 [Actions](https://github.com/KJTang/DesktopPet/actions) 查看两个任务，在 [Releases](https://github.com/KJTang/DesktopPet/releases) 核实附件与校验值后再报告发布成功。
+
+**发布失败时**，临时故障可重跑原标签对应的失败任务。已有同名 Release 时工作流会跳过，需核对附件是否完整。代码有变更时使用新版本号和新标签，不强推或移动已发布的标签。修改发布机制时同步更新本节、[中文 README](README.zh-CN.md) 和 [英文 README](README.md)。
+
 ## 外部素材接入
 
 用户希望接入第三方或非 MIT 素材时，先读 [外部宠物接入指南](docs/EXTERNAL-PETS.md)。按该文档的模板收集来源和用途，优先在实际运行目录建立独立的 Pets/local-<id>/。核对每行、格号和锚点，记录缺帧，不把用户的个人图集、预览、衍生素材或路径放入公共提交和发布包。使用 --check-mod 并目检实际动作。
