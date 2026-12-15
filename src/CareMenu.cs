@@ -79,12 +79,12 @@ internal sealed partial class PetMenu
             Line(1, T("mood.limits", care.Used(now, 1), care.Used(now, 24)));
             Line(2, care.Grace > 0 ? T("mood.comfort", Minutes(care.Grace)) :
                 S.Sleeping ? T("mood.sleep") : care.Fullness <= 20 ? T("mood.hunger") : T("mood.decay"));
-            var options = new List<(string Name, CareQuote Quote)> { (T("stroke"), care.Quote(CareKind.Touch, null, now)) };
-            options.AddRange(P.Games.Where(i => i.Mood is null or > 0).Select(i => (T("game"), care.Quote(CareKind.Game, i, now))));
+            var options = new List<(string Name, CareQuote Quote)> { (T("mood.click"), care.Quote(CareKind.Click, null, now)) };
+            options.AddRange(P.Games.Where(i => (i.Mood is null or > 0) && !(i.NeedsMovement && S.User.Locked))
+                .Select(i => (P.LabelOf(i), care.Quote(CareKind.Game, i, now))));
             options.AddRange(P.Foods.Where(i => i.Mood is null or > 0).Select(i => (P.LabelOf(i), care.Quote(i.FoodKind, i, now))));
-            var next = options.Where(o => o.Quote.Allowed).OrderBy(o => o.Quote.GainWait).ThenByDescending(o => o.Quote.Mood).First();
+            var next = options.Where(o => o.Quote.Allowed).MaxBy(o => o.Quote.Mood);
             Line(3, care.Mood >= 100 ? T("mood.max") :
-                next.Quote.GainWait > 0 ? T("mood.wait", Minutes(next.Quote.GainWait), next.Name) :
                 T("mood.now", next.Name, Signed(next.Quote.Mood)));
             Line(4, T("mood.rule"));
             Button(0, P.FeedName, feed);

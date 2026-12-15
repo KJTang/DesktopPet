@@ -101,7 +101,7 @@ Light bubbles show pet reactions using icons only. Dark system notices display i
 
 | Try this | What happens |
 | --- | --- |
-| Click, double-click, or stroke the pet’s head | Click to say hello or double-click for a signature move. Move the pointer back and forth on the head for about a second to pet it. |
+| Click, double-click, or stroke the pet’s head | Each left click on an awake pet adds one mood point. Double-click for a signature move and two points in total. Stroke the head back and forth for about a second. |
 | Drag and release | Carry your pet between monitors or give it a gentle toss. Scroll over it to resize. |
 | Feed | Move the pointer to the mouth. Toast special snacks at the grill first. |
 | Play | Toss yarn or guide a light around the screen. The menu shows the current reward and energy cost before you start. |
@@ -115,7 +115,7 @@ Light bubbles show pet reactions using icons only. Dark system notices display i
 
 ## Care
 
-**A meal takes care of hunger. A nap restores energy. Mood grows over several visits.** New pets start with 72 fullness, 40 mood, and 75 energy. Right-click your pet and select any meter to see how it changes, what you can do next, and how long a cooldown has left.
+**A meal restores fullness. A nap restores energy. Click or play to raise mood.** New pets start with 72 fullness, 40 mood, and 75 energy. Right-click your pet and select any meter to see how it changes and what to do next.
 
 <p align="center">
   <img src="docs/en-mood.png" alt="Mood details with rolling limits and remaining comfort time" width="306">
@@ -124,7 +124,7 @@ Light bubbles show pet reactions using icons only. Dark system notices display i
 
 Try a pudding as a first snack. Save the fish biscuit for when fullness drops to 55 or below. Mochi plays with an ice berry, so it counts as attention rather than a meal.
 
-Strokes, food, and games each count once per rolling hour. Together they can add up to **4 mood points per hour and 14 per 24 hours**. You can still play during cooldowns. In our eight-hour simulations, three or four visits spread across the day brought a new pet to its first happy mood on day four or three, respectively. Your results depend on your routine. See the [care guide](docs/CARE.md) for the full rules and examples.
+Each click adds **1 mood point**. Completing a game awards **10 points per round** in one payout. A three-round game raises a new pet from 40 to 70, the happy threshold. Clicks and games have no mood cooldown and refresh 90 minutes of comfort. Mood stops at 100. Food and strokes keep their own cooldowns. See the [care guide](docs/CARE.md) for details.
 
 ## Make a pet
 

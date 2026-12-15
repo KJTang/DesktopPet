@@ -17,13 +17,13 @@ internal static class CareChecks
         n.Settle(CareKind.Touch, null, T);
         n.Settle(CareKind.Meal, null, T);
         var last = n.Settle(CareKind.Game, null, T);
-        check(last.Mood == 1 && Near(n.Mood, 38.75) && n.Feeling == "sad" && !n.Hungry, "hour cap and independent low mood");
+        check(last.Mood == 10 && Near(n.Mood, 47.75) && n.Feeling == "normal" && !n.Hungry, "one visit can recover low mood");
         n.Elapse(3600, false, false);
         n.Settle(CareKind.Touch, null, T.AddHours(1));
         n.Settle(CareKind.Game, null, T.AddHours(1));
-        check(Near(n.Mood, 42.75) && n.Feeling == "normal" && Near(n.Energy, 31), "two visits recover low mood");
+        check(Near(n.Mood, 58.75) && n.Feeling == "normal" && Near(n.Energy, 31), "second visit restores mood");
         n.Elapse(900, true, false);
-        check(Near(n.Energy, 76) && Near(n.Mood, 42.75) && Near(n.Grace, 4500), "15 minute sleep doesn't farm mood");
+        check(Near(n.Energy, 76) && Near(n.Mood, 58.75) && Near(n.Grace, 4500), "15 minute sleep doesn't farm mood");
         n = new();
         n.Elapse(8 * 3600, false, false);
         check(Near(n.Mood, 28.85) && n.Fullness == 0 && n.Energy == 27, "integration across grace and hunger boundaries");
@@ -36,17 +36,41 @@ internal static class CareChecks
         check(!again.Refreshes && again.GainWait == 60 && n.Grace == 1860, "midnight and 59 min don't reset touch");
         check(n.Settle(CareKind.Touch, null, T.AddHours(1)).Mood == 1 && n.Grace == 5400, "touch expires at 60 min");
         n = new();
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < 7; i++)
         {
-            n.Settle(CareKind.Game, null, T.AddHours(i));
-            n.Settle(CareKind.Touch, null, T.AddHours(i));
+            n.Change(-45, 0, 0);
+            n.Settle(CareKind.Meal, null, T.AddHours(i));
         }
-        check(n.Mood == 54 && n.Used(T.AddHours(4), 24) == 14, "14 per rolling 24h");
+        check(n.Mood == 54 && n.Used(T.AddHours(7), 24) == 14, "food retains rolling 24h limit");
+        var triple = new Item { Rounds = 3 };
+        var preview = n.Quote(CareKind.Game, triple, T.AddHours(7));
+        check(preview.Mood == 30 && preview.GainWait == 0 && n.Mood == 54 &&
+            n.Settle(CareKind.Game, triple, T.AddHours(7)) == preview && n.Feeling == "happy",
+            "three-round reward bypasses old caps and matches preview");
+        check(n.Settle(CareKind.Click, null, T.AddHours(7)).Mood == 1 &&
+            n.Used(T.AddHours(7), 24) == 45 && n.Used(T.AddHours(7), 24, true) == 14,
+            "clicks and games appear in history without consuming care budget");
         n.Elapse(200, false, false);
-        var capped = n.Settle(CareKind.Game, null, T.AddHours(23).AddMinutes(1));
+        var capped = n.Settle(CareKind.Touch, null, T.AddHours(23).AddMinutes(1));
         check(capped.Mood == 0 && capped.Refreshes && n.Grace == 5400, "daily cap still refreshes grace");
-        check(n.NextGain(T.AddHours(23).AddMinutes(2), CareKind.Game) == 3540, "latest of cooldown and rolling limits");
-        check(n.Used(T.AddHours(24), 24) == 10 && n.Settle(CareKind.Touch, null, T.AddHours(24)).Mood == 1, "24h exact cutoff");
+        check(n.NextGain(T.AddHours(23).AddMinutes(2), CareKind.Touch) == 3540, "latest of cooldown and rolling limits");
+        n.Change(-45, 0, 0);
+        check(n.Used(T.AddHours(24), 24, true) == 12 && n.Settle(CareKind.Meal, null, T.AddHours(24)).Mood == 2, "24h exact cutoff");
+        n = new();
+        foreach (int rounds in new[] { 1, 2, 3 })
+        {
+            var game = new Item { Rounds = rounds };
+            var q = n.Quote(CareKind.Game, game, T);
+            check(q.Mood == 10 * rounds && q.GainWait == 0 && n.Settle(CareKind.Game, game, T) == q,
+                $"back-to-back {rounds}-round game pays {10 * rounds} once");
+        }
+        check(n.Mood == 100 && n.Settle(CareKind.Click, null, T).Mood == 0 && n.Gains.Count == 3, "clicks respect maximum mood");
+        n.Change(0, -4, 0);
+        check(n.Settle(CareKind.Game, triple, T).Mood == 4 && n.Mood == 100, "game pays only remaining room");
+        n = new();
+        check(n.Settle(CareKind.Game, new Item { Rounds = 2, Mood = 0 }, T).Mood == 0 &&
+            n.Settle(CareKind.Game, new Item { Rounds = 2, Mood = 5 }, T).Mood == 5,
+            "custom games retain explicit zero and smaller mood rewards");
         n = new();
         n.Change(0, 60, 0);
         n.Elapse(120, false, false);
@@ -69,7 +93,7 @@ internal static class CareChecks
         check(new Item { OnDrop = "bat", Fullness = 30 }.FoodKind == CareKind.Toy, "bat takes precedence");
         n = new();
         for (int i = 0; i < 6; i++) n.Settle(CareKind.Game, null, T.AddMinutes(i));
-        check(n.Energy == 63 && n.Fullness == 66 && n.Mood == 43, "only first three games cost stamina");
+        check(n.Energy == 63 && n.Fullness == 66 && n.Mood == 100, "only first three games cost stamina");
         check(n.Settle(CareKind.Game, null, T.AddMinutes(30)).Energy == -4, "rolling game costs expire");
         var clockSave = new Profile();
         var clockPet = clockSave.GetNeeds("cooldown");
@@ -83,9 +107,9 @@ internal static class CareChecks
         clockRead.Change(-30, 0, 0);
         var locked = clockRead.Quote(CareKind.Meal, null, T.AddMinutes(5));
         var free = clockRead.Quote(CareKind.Game, null, T.AddMinutes(5));
-        check(locked.DigestSeconds == 1500 && free is { Energy: 0, Mood: 0, GainWait: 3300 } &&
-            clockRead.Grace == 5400 && clockRead.Used(T.AddHours(25), 24) == 0,
-            "digestion, play cost, gain caps persist and expire independently");
+        check(locked.DigestSeconds == 1500 && free is { Energy: 0, Mood: 10, GainWait: 0 } &&
+            clockRead.Grace == 5400 && clockRead.Used(T, 1, true) == 2 && clockRead.Used(T.AddHours(25), 24) == 0,
+            "restart preserves digestion and costs without blocking game mood");
         n = new();
         n.Change(-42, 30, -50);
         n.Change(6, -2, 8);
@@ -141,7 +165,7 @@ internal static class CareChecks
             var again=Profile.Load();
             check(again.SaveVersion==4 && again.Total==7231 && again.ExploreMode==2 && again.Ledges && again.Walls &&
                   again.GetNeeds("companion").Grace==5280 &&
-                  again.GetNeeds("companion").NextGain(T.AddMinutes(10),CareKind.Game)==3000 &&
+                  again.GetNeeds("companion").NextGain(T.AddMinutes(10),CareKind.Game)==0 &&
                   File.ReadAllText(Data.SaveFile+".pre-v04.bak")==oldJson, "v0.3 upgrade preserves credits, grace and first backup");
             again.ExploreMode=1;again.Walls=false;again.ClearBorder=true;again.AutonomousActivities=false;again.Save();
             check(Profile.Load() is {ExploreMode:1,Walls:false,ClearBorder:true,AutonomousActivities:false},"exploration preferences survive reload");
@@ -152,11 +176,18 @@ internal static class CareChecks
     static void Scenes(Action<bool, string> check, Pet cat, Rectangle desk)
     {
         var scene = new Scene(new(), cat, desk);
-        scene.Click(); scene.Click(true);
-        check(scene.Care.Mood == 40, "click/double-click do not pay");
+        var click = new Point((int)scene.X, (int)scene.Y - 60);
+        scene.Press(click); scene.Release(new(click.X + 60, click.Y), false);
+        check(scene.Care.Mood == 40, "pointer travel between frames is not a click");
+        scene.Press(click);
+        check(scene.Care.Mood == 40, "press alone gives no mood");
+        scene.Release(click, false); scene.Release(click, false);
+        check(scene.Care.Mood == 41, "one completed click pays once");
+        scene.Press(click); scene.Release(click, true);
+        check(scene.Care.Mood == 42 && scene.Care.LastTouch == null, "second click pays without using stroke cooldown");
         var center = Point.Round(scene.Current.At(cat.Head[0], cat.Head[1]));
         for (int j = 0; j < 70; j++) scene.Step(j * .02, .02f, new Point(center.X + (j % 2 == 0 ? 8 : -8), center.Y));
-        check(scene.Care.Mood == 41, "real back-and-forth stroke");
+        check(scene.Care.Mood == 43, "real back-and-forth stroke");
         scene.Step(400, .02f, default, resumed: true);
         check(scene.Care.Grace > 5399, "resume does not debit hidden time");
         scene.Care.Energy = 19;
@@ -191,9 +222,10 @@ internal static class CareChecks
 
     static void Forecast(Action<bool, string> check)
     {
-        foreach (int visits in new[] { 0, 2, 3, 4, -4 })
+        foreach (var (visits, rounds) in new[] { (0, 1), (1, 1), (1, 3), (2, 1), (3, 1), (4, 1), (-4, 1) })
         {
             var n = new Needs();
+            var game = new Item { Rounds = rounds };
             int first = 0;
             bool asleep = false;
             double day7 = 0;
@@ -207,7 +239,7 @@ internal static class CareChecks
                         asleep = false;
                         n.Settle(CareKind.Touch, null, now);
                         if (n.Fullness <= 55) n.Settle(CareKind.Meal, null, now);
-                        n.Settle(CareKind.Game, null, now);
+                        n.Settle(CareKind.Game, game, now);
                         if (first == 0 && n.Feeling == "happy") first = day;
                     }
                     if (n.Energy <= 20.000001) asleep = true;
@@ -218,11 +250,11 @@ internal static class CareChecks
             }
             check(visits switch
             {
-                0 or -4 => day7 == 20 && first == 0,
-                2 => day7 is > 39 and < 49 && first == 0,
-                3 => first == 4 && day7 is > 87 and < 90 && n.Feeling == "happy",
-                _ => first == 3 && day7 > 98 && n.Feeling == "happy"
-            }, $"8-day replay, {Math.Abs(visits)} {(visits < 0 ? "clustered" : "spaced")} visits: first happy day {first}, days 7/8 mood {day7:F1}/{n.Mood:F1}");
+                0 => day7 == 20 && first == 0,
+                1 when rounds == 1 => day7 is > 40 and < 50 && first == 0,
+                2 => first == 2 && day7 > 95 && n.Feeling == "happy",
+                _ => first == 1 && day7 > 85 && n.Feeling == "happy"
+            }, $"8-day replay, {Math.Abs(visits)} {(visits < 0 ? "clustered" : "spaced")} visits, rounds per game {rounds}: first happy day {first}, days 7/8 mood {day7:F1}/{n.Mood:F1}");
         }
     }
 }

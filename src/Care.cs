@@ -2,8 +2,8 @@ using System.Text.Json.Serialization;
 
 namespace DesktopPet;
 
-internal enum CareKind { Touch, Toy, Meal, Snack, Game }
-internal readonly record struct Credit(DateTimeOffset At, double Points);
+internal enum CareKind { Click, Touch, Toy, Meal, Snack, Game }
+internal readonly record struct Credit(DateTimeOffset At, double Points, bool Exempt = false);
 internal readonly record struct CareQuote(double Fullness, double Mood, double Energy,
     double DigestSeconds, bool TooFull, double GainWait, bool Refreshes)
 {
@@ -89,14 +89,16 @@ internal sealed class Needs : IJsonOnDeserialized
             hours * (resting ? 180 : working ? -12 : -6));
     }
 
-    public double Used(DateTimeOffset now, int hours) =>
-        Gains.Where(c => (now - c.At).TotalHours < hours).Sum(c => c.Points);
+    // Keep all gains in the history. Only strokes, toys and food share a budget.
+    static bool Exempt(CareKind kind) => kind is CareKind.Click or CareKind.Game;
+    public double Used(DateTimeOffset now, int hours, bool limitedOnly = false) =>
+        Gains.Where(c => (!limitedOnly || !c.Exempt) && (now - c.At).TotalHours < hours).Sum(c => c.Points);
 
     // An exact boundary releases the old credit. With two full budgets, both must have room.
     double BudgetWait(DateTimeOffset now, int hours, double limit)
     {
-        if (Used(now, hours) < limit) return 0;
-        return Gains.Where(c => (now - c.At).TotalHours < hours)
+        if (Used(now, hours, limitedOnly: true) < limit) return 0;
+        return Gains.Where(c => !c.Exempt && (now - c.At).TotalHours < hours)
             .Min(c => hours * 3600 - (now - c.At).TotalSeconds);
     }
 
@@ -105,13 +107,14 @@ internal sealed class Needs : IJsonOnDeserialized
 
     public double NextGain(DateTimeOffset now, CareKind kind)
     {
+        if (Exempt(kind)) return 0;
         double wait = Wait(now, Last(kind), 3600);
         return Math.Max(wait, Math.Max(BudgetWait(now, 1, HourBudget), BudgetWait(now, 24, DayBudget)));
     }
 
     DateTimeOffset? Last(CareKind kind) => kind switch
     {
-        CareKind.Game => LastGame,
+        CareKind.Click or CareKind.Game => null,
         CareKind.Meal or CareKind.Snack => LastFood,
         _ => LastTouch
     };
@@ -123,7 +126,7 @@ internal sealed class Needs : IJsonOnDeserialized
         {
             CareKind.Meal => (45, 2, 0),
             CareKind.Snack => (12, 1, 0),
-            CareKind.Game => (-2, 3, -4),
+            CareKind.Game => (-2, 10 * (item?.Rounds ?? 1), -4),
             _ => (0, 1, 0)
         };
         double digest = kind switch
@@ -137,8 +140,10 @@ internal sealed class Needs : IJsonOnDeserialized
         if (full || digest > 0) return new(0, 0, 0, digest, full, gainWait, false);
         bool eligible = Wait(now, Last(kind), 3600) == 0;
         int request = Math.Min(item?.Mood ?? mood, mood);
-        double points = eligible ? Math.Min(request, Math.Max(0,
-            Math.Min(HourBudget - Used(now, 1), DayBudget - Used(now, 24)))) : 0;
+        double points = eligible ? request : 0;
+        if (!Exempt(kind) && points > 0)
+            points = Math.Min(points, Math.Max(0, Math.Min(
+                HourBudget - Used(now, 1, limitedOnly: true), DayBudget - Used(now, 24, limitedOnly: true))));
         bool charge = kind != CareKind.Game || Costs.Count(t => (now - t).TotalMinutes < 30) < 3;
         double df = kind == CareKind.Toy || !charge ? 0 : item?.Fullness ?? food;
         double de = !charge ? 0 : item?.Energy ?? energy;
@@ -159,9 +164,9 @@ internal sealed class Needs : IJsonOnDeserialized
         {
             if (kind == CareKind.Game) LastGame = now;
             else if (kind is CareKind.Meal or CareKind.Snack) LastFood = now;
-            else LastTouch = now;
+            else if (kind is CareKind.Touch or CareKind.Toy) LastTouch = now;
             Grace = GraceLength;
-            if (q.Mood > 0) Gains.Add(new(now, q.Mood));
+            if (q.Mood > 0) Gains.Add(new(now, q.Mood, Exempt(kind)));
         }
         Change(q.Fullness, q.Mood, q.Energy);
         return q;
@@ -175,7 +180,15 @@ internal sealed partial class Scene
     CareQuote ApplyCare(CareKind kind, Item? item = null)
     {
         var quote = Care.Settle(kind, item, DateTimeOffset.UtcNow);
-        if (quote.Allowed && (quote.Refreshes || kind != CareKind.Touch)) User.Save();
+        // At full mood a click only renews comfort. The usual periodic save
+        // persists that timer without writing the whole profile on every click.
+        bool save = kind switch
+        {
+            CareKind.Click => quote.Mood > 0,
+            CareKind.Touch => quote.Refreshes,
+            _ => true
+        };
+        if (quote.Allowed && save) User.Save();
         return quote;
     }
 

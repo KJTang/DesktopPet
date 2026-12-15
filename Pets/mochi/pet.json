@@ -72,7 +72,6 @@
       "icon": "yarn",
       "template": "throw_return",
       "energy": -4,
-      "mood": 3,
       "rounds": 3,
       "fullness": -2
     },
@@ -82,8 +81,7 @@
       "template": "chase",
       "rounds": 3,
       "fullness": -2,
-      "energy": -4,
-      "mood": 3
+      "energy": -4
     }
   ],
   "activities": [

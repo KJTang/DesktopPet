@@ -131,7 +131,8 @@ internal static class Checks
                 Expect(scene.Score == i + 1, "pointer ring hit " + (i + 1));
             }
             Wait(90); Expect(!scene.Busy, "ring game cleanup");
-            Expect(scene.Care.Mood > beforeMood && scene.Care.Energy < beforeEnergy && scene.Care.Feeling == "normal", "play boosts mood and consumes energy");
+            Expect(scene.Care.Mood == beforeMood + 30 && scene.Care.Energy < beforeEnergy && scene.Care.Feeling == "happy",
+                "three rings award 30 mood and reach happy state");
             scene.Activity(-1);
             scene.Care.LastSnack = DateTimeOffset.UtcNow.AddMinutes(-31);
             scene.Offer(fire.Foods.First(f => f.Roast != ""));
@@ -149,12 +150,12 @@ internal static class Checks
             var ball = Point.Round(scene.Toy);
             scene.Press(ball); scene.Release(ball, false);
             for (int i = 0; i < 300 && scene.Busy; i++) Wait(1);
-            Expect(scene.Score == 1 && !scene.Busy && scene.Care.Costs.Count == costs + 1,
+            Expect(scene.Score == 1 && !scene.Busy && scene.Care.Costs.Count == costs + 1 && scene.Care.Mood == beforeMood + 40,
                 "first pickup ends fetch and settles once");
             scene.Play(fire.Games.Single(g => g.Template == "chase"));
             Wait(2, away);
             Wait(250, new(285, 624));
-            Expect(scene.Score == 1 && !scene.Busy && scene.Care.Costs.Count == costs + 2,
+            Expect(scene.Score == 1 && !scene.Busy && scene.Care.Costs.Count == costs + 2 && scene.Care.Mood == beforeMood + 50,
                 "first catch ends chase and settles once");
             scene = new Scene(profile, cat, desk);
             scene.Step(now, 0, away, true, true);

@@ -120,6 +120,7 @@ internal sealed partial class Scene
         idleAfter = Now + 8;
         if (Sleeping) { Wake(); return; }
         if (Busy) return;
+        ApplyCare(CareKind.Click);
         Once(twice ? Pet.Signature : Pet.Greeting);
         Burst(Current.At(85, 35), twice ? "spark" : Pet.TouchEffect, twice ? 6 : 2);
     }
@@ -154,7 +155,7 @@ internal sealed partial class Scene
         if (!Dragging)
         {
             if (Y < Desk.Bottom && Support == null && !User.Locked) Drop();
-            else Click(twice);
+            else if (Dist(press, p) < 5) Click(twice);
         }
         else
         {

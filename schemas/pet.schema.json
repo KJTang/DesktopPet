@@ -315,7 +315,8 @@
           "mood": {
             "type": "integer",
             "minimum": -100,
-            "maximum": 100
+            "maximum": 100,
+            "description": "Optional total mood change for a completed game. The default and positive limit are 10 times the number of rounds. Zero is allowed."
           },
           "energy": {
             "type": "integer",

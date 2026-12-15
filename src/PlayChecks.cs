@@ -71,7 +71,8 @@ internal static class PlayChecks
         check(s.Toy.X > release.X && s.Toy.Y < release.Y && s.Score == 1, "flick momentum carries star beyond release");
         for (int i = 0; i < 400 && s.Busy; i++) Wait(1, release);
         check(s.Desk == home && s.X > 0, "throw momentum and pet both cross back over the seam");
-        check(!s.Busy && s.Score == 2 && s.Care.Costs.Count == 1 && s.Care.Gains.Count == 1, "fetch settles only once after final pickup");
+        check(!s.Busy && s.Score == 2 && s.Care.Costs.Count == 1 && s.Care.Gains.Count == 1 &&
+            s.Care.Mood == 60, "two-round fetch awards 20 only after final pickup");
 
         var chase = new Item { Template = "chase", Icon = "light", Rounds = 2 };
         s = Fresh(); s.Play(chase);
