@@ -99,7 +99,7 @@ internal static class ExploreChecks
         test(s.HasWindow && s.Care.Gains.Count == 0 && s.Care.Costs.Count == 0, "autonomous jump with no care reward or cost");
         pet.Exploration = config;
         CheckUnattended(pet, desk, test);
-        CheckAutonomy(pet, desk, test);
+        CheckAutonomy(pet, desk, test, output);
         foreach (int width in new[] { 80, 128, 256 }) foreach (float dpi in new[] { 1, 1.25f, 1.5f, 2 })
         {
             s = new(new Profile { Size = width, X = -540, ExploreMode = 1 }, pet, new Rectangle(-1440, 0, 1440, 940));
@@ -174,8 +174,8 @@ internal static class ExploreChecks
             s.Care.Mood == 24 && s.Care.Fullness < 29 && s.Care.Energy < 58, "unattended activity preserves care rules");
 
         s = Fresh();
-        Wait(s, Point.Round(s.Current.At(pet.Head[0], pet.Head[1])), 550);
-        test(s.X != initial, "a stationary pointer over the head does not reset the idle clock");
+        Wait(s, Point.Round(s.Current.At(pet.Head[0], pet.Head[1])), 455);
+        test(s.GrabbingPointer && s.Care.LastTouch == null, "stationary pointer over head permits a swipe without a touch reward");
         s = Fresh();
         s.Care.CueDelay = 0;
         Wait(s, away, 700);
@@ -192,7 +192,7 @@ internal static class ExploreChecks
         test(s.Sleeping && s.X == initial, "sleep takes priority over unattended walks");
     }
 
-    static void CheckAutonomy(Pet pet, Rectangle desk, Action<bool, string> test)
+    static void CheckAutonomy(Pet pet, Rectangle desk, Action<bool, string> test, string output)
     {
         var actions = pet.IdleActions;
         var options = pet.Exploration;
@@ -216,9 +216,11 @@ internal static class ExploreChecks
             }
             Chase();
             Wait(60, 330, 710);
-            test(!s.Right && !s.Exploring && s.X > 330 + s.BodyPadding + s.User.Size / 2 && s.X < 460 &&
-                s.Action == "curious", "chase reverses and stops short of the pointer");
+            test(!s.Right && s.X > 330 + s.BodyPadding + s.User.Size / 2 && s.X < 460,
+                "chase reverses and stops short of the pointer");
             float stopped = s.X;
+            Wait(25, 330, 710);
+            test(s.GrabbingPointer && s.X == stopped, "arriving near the pointer enables a grab even during chase cooldown");
             Wait(120, 1040);
             test(s.X == stopped && s.Care.Gains.Count == 0 && s.Care.Costs.Count == 0 && s.Care.LastTouch == null,
                 "pointer response cools down without settling a game or touch");
@@ -230,11 +232,40 @@ internal static class ExploreChecks
             stopped = s.X; Wait(120, 300);
             test(!s.Exploring && stopped == s.X && s.Action == "idle", "turning off autonomy stops pursuit immediately");
             s = Fresh(); Wait(450); Wait(28, 600, 540);
-            test(s.Right && s.Action == "wave" && s.X == 540 && s.Care.Gains.Count == 0, "pause above head prompts a wave");
+            test(!s.GrabbingPointer, "brief hover does not start a grab");
+            Wait(18, 603, 542);
+            test(s.Right && s.Action == "catch" && s.GrabbingPointer && s.X == 540 && s.Care.Gains.Count == 0,
+                "hover above head with minor jitter triggers directed grab");
             s.User.AutonomousActivities = false; s.ReconcileSettings();
-            test(s.Action == "idle", "switch stops spontaneous wave");
-            s.Preview("wave"); Wait(4);
-            test(s.Action == "wave", "switch preserves explicit preview of same motion");
+            test(s.Action == "idle", "switch stops pointer grab");
+            s.Preview("catch"); Wait(4);
+            test(s.Action == "catch", "switch preserves explicit preview of same motion");
+            s = Fresh(); Wait(450); Wait(20, 666, 696); Wait(22, 424, 685);
+            test(!s.GrabbingPointer, "moving to a different point restarts dwell");
+            Wait(24, 424, 685);
+            test(s.GrabbingPointer && !s.Right && s.Action == "catch", "side hover reaches left without requiring a preceding chase");
+            bool repeated = false;
+            Wait(50, 424, 685);
+            for (int i = 0; i < 520; i++) { Wait(1, 424, 685); repeated |= s.GrabbingPointer; }
+            test(!repeated && s.Care.Gains.Count == 0 && s.Care.Costs.Count == 0, "parked pointer triggers once without settling");
+            Wait(5); Wait(45, 670, 694);
+            test(s.GrabbingPointer && s.Right, "leaving and returning permits another grab");
+            CheckSwipe(s, new(670, 694), test, output);
+            s = Fresh(); s.User.Focus = true; Wait(600, 655, 696);
+            test(!s.GrabbingPointer && s.Action == "idle", "focus suppresses nearby grabs");
+            s = Fresh(); Wait(450); Wait(25, 660, 688, menu: true); Wait(40, 660, 688);
+            test(!s.GrabbingPointer, "menu clears pending dwell");
+            s = Fresh(); Wait(450); Wait(40, 540, 140); Wait(12, 1100, 690);
+            test(s.X > 630 && s.Exploring, "unreachable overhead target does not spend the chase cooldown");
+            var wide = new Rectangle(-3840, 0, 3840, 2160);
+            s = new(new Profile { X = -170, Size = 80, ClickSize = 2 }, pet, wide);
+            s.DpiScale = 2;
+            s.Care.Change(-43, -16, 0); s.Care.CueDelay = 600;
+            Wait(450, -600, 10); Wait(200, -3700, 2100);
+            test(s.Exploring && s.Action == "run" && s.X < -1800, "long chase continues after the old 3.5 second cutoff");
+            for (int i = 0; i < 550 && !s.GrabbingPointer; i++) Wait(1, -3700, 2100);
+            test(s.GrabbingPointer && s.X > -3700 + s.User.Size / 2 + s.BodyPadding && s.X < -3600,
+                "slowed pet reaches a distant pointer with a safe gap on a 4K screen");
             s = Fresh(); Wait(455, menu: true); Wait(100, 1100); Wait(120);
             test(s.X == 540 && !s.Exploring, "menu interaction restarts idle delay");
             s = Fresh(); Chase(); Wait(1, -10);
@@ -243,6 +274,15 @@ internal static class ExploreChecks
             var near = new WindowFace(41, new(410, 575, 270, 185), true, 0, 7);
             var active = new WindowFace(42, new(810, 350, 450, 410), true, 154, 8);
             void Map(nint id) => s.Map.Rebuild(desk, 128, [near, active], [], id);
+            s = Fresh(); Map(active.Id); Wait(450); Wait(10, 1100, 280);
+            for (int i = 0; i < 720 && !s.GrabbingPointer; i++) Wait(1, 1100, 280);
+            test(s.Support?.Face == active && s.GrabbingPointer && s.X < 1020 && s.X > 970,
+                "pursuit resumes on a reachable ledge and stops beside the cursor");
+            Wait(50, 1100, 280);
+            Wait(2300, 1100, 280);
+            Wait(240, 100, 680);
+            test(!s.HasWindow && !s.Air && s.X is > 180 and < 220,
+                "chase leaves a ledge and continues along the floor to a safe distance");
             void Climb()
             {
                 s = Fresh(); Map(active.Id);
@@ -274,6 +314,34 @@ internal static class ExploreChecks
             CheckDisplays(pet, test);
         }
         finally { pet.IdleActions = actions; pet.Exploration = options; }
+    }
+
+    static void CheckSwipe(Scene s, Point target, Action<bool, string> test, string output)
+    {
+        var area = new Rectangle((int)s.X - 120, (int)s.Y - 212, 320, 224);
+        using var shot = new Bitmap(area.Width, area.Height);
+        using var mask = new Bitmap(area.Width, area.Height);
+        using var canvas = Graphics.FromImage(shot);
+        using var input = Graphics.FromImage(mask);
+        bool clear = true;
+        float reach = 0;
+        for (int i = 0; i < 60 && s.GrabbingPointer; i++)
+        {
+            input.ResetTransform(); input.Clear(Color.Transparent);
+            s.PaintInput(input, area, Rectangle.Empty);
+            clear &= mask.GetPixel(target.X - area.X, target.Y - area.Y).A == 0;
+            if (s.Current.Foot.X - s.X > reach)
+            {
+                reach = s.Current.Foot.X - s.X;
+                canvas.ResetTransform(); canvas.Clear(Ui.C("363445"));
+                s.Draw(canvas, area);
+                Props.Draw(canvas, "pointer", target.X, target.Y, 24, 0);
+            }
+            s.Step(s.Now + .02, .02f, target);
+        }
+        test(clear && reach > 10 && !s.GrabbingPointer && s.Current.Foot.X == s.X && s.Care.LastTouch == null,
+            "grab extends toward the pointer, leaves its hotspot free and retracts");
+        shot.Save(Path.Combine(output, "pointer-grab.png"), ImageFormat.Png);
     }
 
     static void CheckDisplays(Pet pet, Action<bool, string> test)
@@ -343,6 +411,15 @@ internal static class ExploreChecks
         test(s.Crossing, "ongoing chase can cross a monitor boundary");
         Wait(s, Center(left), 300);
         test(s.Desk == left.Work && s.X < -100, "chase continues after crossing");
+        Wait(s, Center(left), 150);
+        test(Math.Abs(s.X - Center(left).X) is > 80 and < 115, "cross-screen chase reaches the pointer column with clearance");
+        s = Fresh(main, left, main);
+        Wait(s, new(-12, 1340), 750);
+        test(s.Desk == main.Work && !s.Crossing && s.X >= 64 && s.X < 130, "seam landing does not cover a parked cursor");
+        s = Fresh(main, left, main);
+        Wait(s, Center(main), 450); Wait(s, new(110, 200), 10);
+        Wait(s, Center(left), 50); Wait(s, new(600, 1320), 250);
+        test(s.Desk == main.Work && Math.Abs(s.X - 600) is > 80 and < 115, "crossing pursuit follows pointer back onto the source monitor");
         s = Fresh(main, main, left);
         Wait(s, Center(left), 450);
         s.SetDisplays([main]);

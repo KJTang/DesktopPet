@@ -190,7 +190,13 @@ internal sealed partial class Scene
     void Idle(Point p, bool menu)
     {
         if (Sleeping) { if (!ManualSleep && Care.Energy >= 75) Wake(); return; }
-        if (until > 0 || menu) return;
+        if (menu) return;
+        if (until > 0)
+        {
+            // A random idle clip must not swallow a short pointer movement.
+            if (autoPose && !StartScreenWalk()) RespondToPointer(p);
+            return;
+        }
         if (Task != null) { if (Action != Task.Animation) Loop(Task.Animation); return; }
         if (Care.Energy <= 20 && Now >= stayAwake) { Sleep(false); return; }
         if (Action == "run")
@@ -208,8 +214,9 @@ internal sealed partial class Scene
         if (Now >= decision && ShowNeed()) return;
         if (!User.AutonomousActivities || Pet.IdleActions.Length == 0 || Now < idleAfter) return;
         if (StartScreenWalk()) return;
+        if (RespondToPointer(p)) return;
         if (Now >= decision) Autonomous(p);
-        if (Exploring || RespondToPointer(p)) return;
+        if (Exploring) return;
         if (Now >= strollAt && Stroll(p)) return;
         if (Now < decision) return;
         decision = Now + rng.Next(8, 16);
@@ -332,6 +339,7 @@ internal sealed partial class Scene
             g.FillEllipse(shade, X - 39 * Unit, Y - 4 * Unit, 78 * Unit, 7 * Unit);
         }
         pose.Draw(g, Pet, Action, Now - since);
+        if (GrabbingPointer) DrawSwipe(g);
         float side = Right ? 1 : -1;
         if (Task is { } task && !Busy && !Dragging && !Air)
         {

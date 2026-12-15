@@ -4,7 +4,7 @@ internal sealed partial class Scene
 {
     public readonly Terrain Map = new();
     public Ledge? Support { get; private set; }
-    enum Route { Free, Chase, Cross, Approach, Load, Leap, Launch, Grip, Ascend, Pause, Hang, Peek, Pull, Slide, Kick, Sit, Seated, Rise, Look, Balance, Lost }
+    enum Route { Free, Chase, Swipe, Cross, Approach, Load, Leap, Launch, Grip, Ascend, Pause, Hang, Peek, Pull, Slide, Kick, Sit, Seated, Rise, Look, Balance, Lost }
     Route route;
     Ledge? destination, second, snap;
     Wall? climbing, wallHint;
@@ -56,6 +56,12 @@ internal sealed partial class Scene
         float amount = route switch { Route.Seated => 1, Route.Sit => Progress, Route.Rise => 1 - Progress, _ => 0 };
         float dx = (96 - Pet.Exploration.Seat[0]) * amount * K * (Right ? -1 : 1);
         float dy = Support != null ? (197 - Pet.Exploration.Seat[1]) * K * amount : 0;
+        if (GrabbingPointer)
+        {
+            float reach = 4 * Progress * (1 - Progress);
+            dx += grabOffset.X * reach;
+            dy += grabOffset.Y * reach;
+        }
         // Jump cells already contain a vertical lift. Use one trajectory in world space.
         if ((route is Route.Leap or Route.Launch) && Pet.Motions.ContainsKey("jump")) dy += Pet.FootCorrection(f[0]) * K;
         return new(new(X + dx, Y + dy), K, Right, f);
@@ -78,7 +84,7 @@ internal sealed partial class Scene
     {
         if (Crossing) { steps.Clear(); Clamp(); }
         route = Route.Free; destination = second = snap = null; climbing = wallHint = null; sittingAfter = false;
-        visiting = null;
+        visiting = null; resumePursuit = false;
         manual = false; walkUntil = 0;
         if (!Busy && !Sleeping) Loop(Task?.Animation ?? "idle");
         decision = Now + 8;
@@ -170,6 +176,7 @@ internal sealed partial class Scene
     void Land()
     {
         Air = false; vx = vy = 0; skipShelves = false;
+        if (ResumePursuit()) return;
         if (restoreSleep) { restoreSleep = false; Sleep(restoreManual); }
         else { Once("land"); Burst(new(X, Y - 6), "puff", 5); }
     }
@@ -234,6 +241,7 @@ internal sealed partial class Scene
     {
         if (!CanClimb) return false;
         var options = Map.Walls.Where(w => (target == null || w.Exit?.Same(target.Value) == true) &&
+            (!resumePursuit || w.Exit is { } top && Math.Abs(top.Nearest(WallCenter(w)) - displayPointer.X) >= ChaseGap) &&
             (Y <= w.Bottom + 4 || Pet.Exploration.CanJump) &&
             Allowed(w) && OnSurface(Math.Clamp(WallCenter(w), Desk.Left + User.Size * .5f, Desk.Right - User.Size * .5f))
             && Y <= w.Bottom + MaxRise && Y > w.Top + User.Size * 1.1f && (Support == null || w.Exit?.Face.Id != Support.Value.Face.Id))
@@ -259,6 +267,7 @@ internal sealed partial class Scene
         foreach (var target in ordered)
         {
             if (window is { } face && !target.Same(face)) continue;
+            if (resumePursuit && !ClearLanding(target)) continue;
             if (Reachable(target, Y, ApproachX(target)))
             {
                 StartJump(target); return true;
@@ -291,6 +300,20 @@ internal sealed partial class Scene
         destination = edge;
         goal = edge.Nearest(X + (Right ? 1 : -1) * User.Size * .8f);
         if (Math.Abs(goal - X) > Reach) goal = edge.Nearest(X);
+        if (resumePursuit && second == null && Math.Abs(goal - displayPointer.X) < ChaseGap)
+        {
+            float x = displayPointer.X;
+            float side = X < x ? -1 : 1;
+            float landing = x + side * ChaseGap;
+            if (!edge.Fits(landing) || Math.Abs(landing - X) > Reach) landing = x - side * ChaseGap;
+            if (!edge.Fits(landing) || Math.Abs(landing - X) > Reach)
+            {
+                StandStill();
+                StartPursuit(displayPointer);
+                return;
+            }
+            goal = landing;
+        }
         if (Math.Abs(goal - X) > 1) Right = goal > X;
         SetRoute(Route.Load, "jump", .20);
     }
@@ -316,6 +339,7 @@ internal sealed partial class Scene
             StartJump(next); return;
         }
         bool auto = !manual;
+        if (ResumePursuit()) return;
         StandStill(); Once("land");
         if (DesktopGame) return;
         placedUntil = Now + (auto ? 8 : 60);
@@ -346,13 +370,22 @@ internal sealed partial class Scene
         if (key == "climb" ? Climb() : PlanJump()) return;
         StandStill(); Notify(key == "climb" ? T("warn.wall") : T("warn.ledge"));
     }
+    bool TripAvailable()
+    {
+        while (trips.TryPeek(out double stamp) && stamp <= Now - 600) trips.Dequeue();
+        return trips.Count == 0 || Now >= nextTrip && trips.Count < (User.ExploreMode == 3 ? 4 : 2);
+    }
+    void RecordTrip()
+    {
+        trips.Enqueue(Now);
+        nextTrip = Now + (User.ExploreMode == 3 ? rng.Next(75, 161) : rng.Next(180, 361));
+    }
     void Autonomous(Point p)
     {
         if (!ReadyToRoam || Care.Tired || Now < nextTrip || Dist(p, new(X, Y)) < User.Size * 1.3f) return;
         var opts = Pet.Exploration;
+        if (!TripAvailable()) { nextTrip = Now + 25; return; }
         nextTrip = Now + 25;
-        while (trips.TryPeek(out double stamp) && stamp <= Now - 600) trips.Dequeue();
-        if (trips.Count >= (User.ExploreMode == 3 ? 4 : 2)) return;
         if (rng.NextDouble() > opts.Activity + (Care.Feeling == "happy" ? .2 : 0)) return;
         List<(string key, double rank)> choices = [];
         void Option(string id, int weight, bool ok)
@@ -392,7 +425,7 @@ internal sealed partial class Scene
                     break;
             }
             memory.Enqueue(key); if (memory.Count > 3) memory.Dequeue();
-            trips.Enqueue(Now); nextTrip = Now + (User.ExploreMode == 3 ? rng.Next(75, 161) : rng.Next(180, 361));
+            RecordTrip();
             return true;
         }
     }

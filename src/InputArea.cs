@@ -154,6 +154,12 @@ internal sealed partial class Scene
         if (Crossing)
             foreach (var display in displays) g.SetClip(display.Work, CombineMode.Union);
         if (Support != null) g.SetClip(Rectangle.FromLTRB(area.Left, area.Top, area.Right, Math.Max(area.Top, (int)Y - 5)), CombineMode.Intersect);
+        if (GrabbingPointer && (Math.Abs(grabTarget.X - X) > User.Size * .5f + BodyPadding ||
+            grabTarget.Y < Y - User.Size - BodyPadding))
+        {
+            int inset = (int)Math.Ceiling(12 * TargetScale);
+            g.ExcludeClip(new Rectangle(grabTarget.X - inset, grabTarget.Y - inset, inset * 2, inset * 2));
+        }
         var center = pose.At(96, 104);
         g.TranslateTransform(center.X, center.Y);
         g.ScaleTransform(Right ? -K : K, K);

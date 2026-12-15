@@ -17,6 +17,11 @@ internal sealed partial class Scene
         }
         if (Crossing) { WalkScreens(mouse, dt, menu); return true; }
         if (route == Route.Chase) { ChasePointer(mouse, dt); return true; }
+        if (GrabbingPointer)
+        {
+            if (Progress >= 1 || menu || !CanFollowPointer) StandStill();
+            return true;
+        }
         if (menu && !TravelLocked && !OnWall) return true;
         if (route == Route.Lost) { if (Progress >= 1) BeginFall(); return true; }
         if (route == Route.Balance)

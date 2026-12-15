@@ -88,7 +88,8 @@ internal sealed partial class Scene
 
     bool StartScreenWalk(bool chasing = false)
     {
-        if (displays.Length < 2 || !ReadyToRoam || Now < nextCross || !Pet.Motions.ContainsKey("run")) return false;
+        if (displays.Length < 2 || !CanFollowPointer || !Pet.Motions.ContainsKey("run") ||
+            !chasing && (!ReadyToRoam || Now < nextCross)) return false;
         var target = pointerDesk;
         bool window = false;
         if (target.IsEmpty || target == Desk || pointerParked || !chasing && Now - pointerSince < 1.5)
@@ -115,7 +116,7 @@ internal sealed partial class Scene
         var start = Array.Find(displays, d => d.Work == Desk);
         var end = Array.Find(displays, d => d.Work == target);
         if (!start.Fits(User.Size) || !end.Fits(User.Size)) return false;
-        if (Support != null) { BeginFall(true); return true; }
+        if (Support != null) { BeginFall(true); resumePursuit = chasing; return true; }
 
         travelDesk = target;
         followingWindow = window;
@@ -176,6 +177,13 @@ internal sealed partial class Scene
     void WalkScreens(Point p, float dt, bool menu)
     {
         bool changedTarget = !followingWindow && !pointerDesk.IsEmpty && pointerDesk != travelDesk && Now - pointerSince > .5;
+        if (!DesktopGame && continuingChase && changedTarget && CanFollowPointer && !menu)
+        {
+            StandStill();
+            if (Y < Desk.Bottom) { BeginFall(true); resumePursuit = true; }
+            else StartPursuit(p);
+            return;
+        }
         if (!DesktopGame && (!ReadyToRoam || menu || changedTarget))
         {
             StopAutonomy();
@@ -183,6 +191,16 @@ internal sealed partial class Scene
         }
         var leg = steps.Peek();
         float dx = leg.End.X - X, dy = leg.End.Y - Y;
+        // A cursor resting just across the seam can be closer than the landing
+        // point. Stay on this side when crossing would cover it.
+        if (!DesktopGame && !followingWindow && Desk != travelDesk && leg.Work == travelDesk &&
+            leg.Motion == "run" && travelDesk.Contains(p) && Math.Abs(p.X - X) <= ChaseGap &&
+            Math.Abs(p.Y - Y + User.Size * .55f) < User.Size * .8f)
+        {
+            nextCross = Now + (User.ExploreMode == 3 ? 6 : 12);
+            StopAutonomy();
+            return;
+        }
         if (dx != 0) Right = dx > 0;
         if (leg.Motion == "land") Burst(new(X, Y - 6), "puff", 4);
         else
@@ -213,11 +231,9 @@ internal sealed partial class Scene
             pointerParked = true;
             decision = Now + 2.2;
         }
-        else if (Desk.Contains(p) && (continuingChase || Now >= nextResponse))
+        else if (Desk.Contains(p) && (continuingChase || PointerDistance(p) > User.Size * 1.4f))
         {
-            motionAt = Now;
-            nextResponse = Now;
-            RespondToPointer(p);
+            StartPursuit(p);
         }
     }
 }

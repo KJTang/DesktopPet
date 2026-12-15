@@ -117,7 +117,7 @@ pet.json 里用 greeting、signature、strokeMotion 决定单击、双击、抚�
 
 - grip 是面朝左的悬挂爪点，X 范围 0～95，Y 范围 0～196。seat 是坐姿接触点，X 范围 0～191，Y 范围 0～197。坐下和起身会平滑过渡到脚底基准线。靠窗坐姿下垂部分允许点击标题栏。
 - preferredHeight 和 activity 范围 0～1，分别表示偏好高度和自主探索频率。activity 为 0 只保留手动控制。四种行为权重各为 0～100，0 会排除对应自主选择，并不关闭菜单。行为在可达的落点之间选择，不保证出现次数。
-- 「自主活动」由玩家控制，默认开启。标准和活泼模式下，宠物会优先尝试前台窗口，沿用 climbWall、jumpWindow 等权重。追逐鼠标需要 run，头顶挥手需要 wave，两种回应共用冷却时间。activity 越低，等待越久。idleActions 为空或 activity 为 0 时不发起追逐、挥手或窗口探访。无需为旧包添加字段。
+- 「自主活动」由玩家控制，默认开启。标准和活泼模式下，宠物会优先尝试前台窗口，沿用 climbWall、jumpWindow 等权重。追逐鼠标需要 run，activity 越低，追逐间隔越长。指针在附近停留约 0.7 秒会触发抓取动作，优先使用 catch，缺少时使用 bump，两者都缺失则跳过。抓取有独立冷却。idleActions 为空或 activity 为 0 时不发起追逐、抓取或窗口探访。无需为旧包添加字段。
 - 旧包不必补字段。没有 wall_grab 或 climb 则不爬墙。要从侧面翻上窗沿还需 hang 和 pull_up。没有 sit_idle 时可停留张望。只使用已有的 jump / fall / land 也能参与窗沿移动。旧版存档首次迁移会保留 .pre-v04.bak。
 
 | 动作组 | 键名 | 动画要求 |
