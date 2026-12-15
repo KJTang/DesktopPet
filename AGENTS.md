@@ -1,5 +1,15 @@
 # desktoppet 维护与 Mod 协作
 
+## 外部素材接入
+
+用户希望接入第三方或非 MIT 素材时，先读 [外部宠物接入指南](docs/EXTERNAL-PETS.md)。按该文档的模板收集来源和用途，优先在实际运行目录建立独立的 Pets/local-<id>/。核对每行、格号和锚点，记录缺帧，不把用户的个人图集、预览、衍生素材或路径放入公共提交和发布包。使用 --check-mod 并目检实际动作。
+
+## v0.5 语言
+
+- 界面文案使用 src/Locales 下的 zh-Hans.json、en.json、ja.json，在 C# 中通过 T(key, ...) 引用。三份文件的键及占位符保持一致。不要翻译动作 ID、存档键和游戏模板名。
+- 宠物包可在 pet.json 的 translations 中提供显示文本。键用包内原文，缺项保留原文。使用 DisplayName、LabelOf、FeedName 和 Title 读取内容。切换语言不得重建角色或改变计时。
+- 更新 UI 后运行 --verify，检查 artifacts/checks 里的三语言菜单图。说明文件同步维护 README.md 和 README.zh-CN.md。
+
 ## 先识别任务范围
 
 - 运行环境为 Windows x64，应用源码在 src，客户端使用 .NET 10。程序目录和源码目录可能不同。先确认存在 src/desktoppet.csproj 或 desktoppet.exe。

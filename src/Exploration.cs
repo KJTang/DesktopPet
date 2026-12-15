@@ -219,7 +219,7 @@ internal sealed partial class Scene
         if (wallHint is { } wall && CanClimb) { manual = true; Grab(wall); return true; }
         return false;
     }
-    bool Allowed(Wall wall) => wall.Bottom-wall.Top >= GripY &&
+    bool Allowed(Wall wall) => wall.Bottom - wall.Top >= GripY &&
         (wall.ScreenEdge || (CanStand && Pet.Motions.ContainsKey("hang") && Pet.Motions.ContainsKey("pull_up")));
     float WallCenter(Wall w) => w.X + (w.FaceRight ? -GripX : GripX);
     bool OnSurface(float x) => Support?.Fits(x) ?? (x >= Desk.Left + User.Size * .5f && x <= Desk.Right - User.Size * .5f);
@@ -328,18 +328,18 @@ internal sealed partial class Scene
         if (key == "down")
         {
             bool elevated = Support != null || OnWall || Y < Desk.Bottom;
-            if (User.Locked) { Say("请先解除位置锁定"); return; }
+            if (User.Locked) { Say(T("warn.lock")); return; }
             Detach();
             if (elevated) BeginFall(true); else Once("wave");
             return;
         }
         if (key == "rise") { if (Sitting) SetRoute(Route.Rise, "stand_up"); else StandStill(); placedUntil = Now + 60; return; }
-        if (User.Locked || User.ExploreMode == 0) { Say("请先开启探索并解除锁定"); return; }
-        if (Busy || Task != null || Sleeping || Air || Held || OnWall || TravelLocked) { Say("先结束当前活动吧"); return; }
+        if (User.Locked || User.ExploreMode == 0) { Say(T("warn.explore")); return; }
+        if (Busy || Task != null || Sleeping || Air || Held || OnWall || TravelLocked) { Say(T("warn.busy")); return; }
         StandStill(); manual = true; placedUntil = Now + 60;
         if (key == "sit" || key == "look") { Sit(true, key == "look"); return; }
         if (key == "climb" ? Climb() : PlanJump()) return;
-        StandStill(); Say(key == "climb" ? "附近没有能爬的边缘" : "没有足够低的窗沿");
+        StandStill(); Say(key == "climb" ? T("warn.wall") : T("warn.ledge"));
     }
     void Autonomous(Point p)
     {

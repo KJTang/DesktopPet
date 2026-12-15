@@ -34,16 +34,16 @@ internal sealed class Needs : IJsonOnDeserialized
     [JsonIgnore]
     public string MoodName => Feeling switch
     {
-        "sad" => "低落",
-        "happy" => Mood >= 90 ? "非常开心" : "开心",
-        _ => Mood >= 50 ? "愉快" : "平静"
+        "sad" => T("low"),
+        "happy" => Mood >= 90 ? T("delighted") : T("happy"),
+        _ => Mood >= 50 ? T("cheerful") : T("calm")
     };
     [JsonIgnore]
-    public string FoodName => Fullness <= 20 ? "很饿" : Hungry ? "饿了" :
-        Fullness >= 85 ? "很饱" : Fullness <= 55 ? "有点饿" : "刚刚好";
+    public string FoodName => Fullness <= 20 ? T("starving") : Hungry ? T("hungry") :
+        Fullness >= 85 ? T("full") : Fullness <= 55 ? T("peckish") : T("satisfied");
     [JsonIgnore]
-    public string EnergyName => Tired ? "困了" : Energy < 40 ? "疲惫" :
-        Energy >= 75 ? "充沛" : "正常";
+    public string EnergyName => Tired ? T("sleepy") : Energy < 40 ? T("tired") :
+        Energy >= 75 ? T("energetic") : T("normal");
 
     public void OnDeserialized()
     {

@@ -216,6 +216,46 @@ internal static class Checks
             }
             using var host = new Desktop(lib, new Profile { HideFull = false });
             using var pm = new PetMenu(host);
+            Locale.ValidateTables();
+            Expect(Locale.Resolve("auto", "ja-JP") == "ja" && Locale.Resolve("auto", "zh-CN") == "zh-Hans" &&
+                Locale.Resolve("auto", "fr-FR") == "en", "system language and fallback");
+            var legacyPet = new Pet { Name = "Original", Translations = new() { ["en"] = new() { ["Original"] = "Localized" } } };
+            var originalPet = host.World.Pet;
+            var originalState = host.World.Care;
+            host.World.Activity(0);
+            foreach (var code in new[] { "en", "ja", "zh-Hans" })
+            {
+                host.ChangeLanguage(code);
+                var stored = Profile.Load();
+                Expect(stored.Language == code && stored.Active && host.World.Task != null &&
+                    host.World.Pet == originalPet && host.World.Care == originalState, "switch preserves session and save " + code);
+                Expect(legacyPet.DisplayName == (code == "en" ? "Localized" : "Original") &&
+                    legacyPet.Text("custom") == "custom", "partial translation fallback " + code);
+                foreach (var p in lib.Pets.Where(p => p.Id is "mochi" or "sprig" or "taro" || p.Id == Data.DefaultPet))
+                {
+                    var labels = new[] { p.Name, p.Description, p.CareLabel }.Concat(p.Titles)
+                        .Concat(p.Foods.Concat(p.Games).Concat(p.Activities).Select(i => i.Label));
+                    Expect(labels.All(label => code == "zh-Hans" ? p.Text(label) == label : p.Text(label) != label)
+                        && p.Motions.Keys.All(id => Locale.MotionName(id) != id), "built-in labels " + code + " " + p.Id);
+                }
+            }
+            host.World.Activity(-1);
+            host.World.Say("", 0);
+            using (var picture = new Bitmap(326, 446))
+            {
+                using var canvas = Graphics.FromImage(picture);
+                foreach (var code in new[] { "en", "ja", "zh-Hans" })
+                {
+                    host.ChangeLanguage(code);
+                    foreach (var name in new[] { "home", "language", "settings", "food", "game", "task", "explore", "roam", "motion", "pets", "mood", "fullness", "energy" })
+                    {
+                        pm.PaintMenu(canvas, name);
+                        picture.Save(Path.Combine(dest, code + "-" + name + ".png"), ImageFormat.Png);
+                    }
+                    Expect(true, "rendered all menu pages " + code);
+                }
+                pm.PaintMenu(canvas, "home");
+            }
             using (var panel = new Bitmap(326, 446))
             {
                 using var g = Graphics.FromImage(panel); pm.PaintMenu(g);

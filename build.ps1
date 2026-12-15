@@ -21,7 +21,7 @@ dotnet publish $project -r win-x64 --self-contained -c Release -o $Output `
     "-p:Personal=$flavour" -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
     -p:EnableCompressionInSingleFile=true -p:PublishSampleOnly=true
 if ($LASTEXITCODE -ne 0) { throw 'Publish failed' }
-foreach ($name in 'README.md','MODDING.md','AGENTS.md','LICENSE') {
+foreach ($name in 'README.md','README.zh-CN.md','MODDING.md','AGENTS.md','LICENSE') {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $Output
 }
 foreach ($folder in 'schemas','docs') {

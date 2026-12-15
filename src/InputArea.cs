@@ -103,7 +103,7 @@ internal sealed partial class Scene
             Right = facing; PlayArea = field; lastInput = Now; previousPointer = Cursor.Position;
             return true;
         }
-        Say("这里空间太小，换个位置吧"); return false;
+        Say(T("warn.room")); return false;
     }
 
     void DrawField(Graphics g)

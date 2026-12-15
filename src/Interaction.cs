@@ -31,7 +31,7 @@ internal sealed partial class Scene
         Food = item; ResumeClock();
         roasted = false; heat = 0; Toy = Offset(147, 85);
         Change(Phase.Offer); Loop("watch");
-        Say(item.Roast.Length > 0 ? "拖到鼻前烤一烤，或等它自己吃" : "拖到嘴边，或等它自己吃", 2.3);
+        Say(item.Roast.Length > 0 ? T("say.roast") : T("say.feed"), 2.3);
     }
     public void Play(Item item)
     {
@@ -42,11 +42,11 @@ internal sealed partial class Scene
         switch (item.Template)
         {
             case "pointer_enter":
-                effectUntil = 0; Emit(); Say("把光标移进烟圈"); break;
+                effectUntil = 0; Emit(); Say(T("say.ring")); break;
             case "throw_return":
-                Change(Phase.Aim); Loop("watch"); Say("点一下玩具，或拖起后松手", 3); break;
+                Change(Phase.Aim); Loop("watch"); Say(T("say.throw"), 3); break;
             case "chase":
-                Change(Phase.Chase); Loop("watch"); Say("移动光标，停一下等它来扑", 3); break;
+                Change(Phase.Chase); Loop("watch"); Say(T("say.chase"), 3); break;
         }
     }
     void Emit() { Change(Phase.Emit); Once("blow"); }
@@ -79,7 +79,7 @@ internal sealed partial class Scene
         if (Score >= game.Rounds)
         {
             ApplyCare(CareKind.Game, game);
-            Change(Phase.Done); Once("jump"); Say($"★   {game.Label}  ·  完成", 1.45);
+            Change(Phase.Done); Once("jump"); Say(T("say.done", Pet.LabelOf(game)), 1.45);
             Burst(new(X, Y - 80 * Unit), "star", 6); return;
         }
         if (game.Template == "throw_return") { Change(Phase.Return); return; }
@@ -104,7 +104,7 @@ internal sealed partial class Scene
                 if (dx is > 17 and < 78 && Math.Abs(Toy.Y - m.Y) < 37 * Unit)
                 {
                     heat += dt;
-                    if (heat >= 1.2) { roasted = true; Burst(Toy, "spark", 6); Say("烤好了！", 1); }
+                    if (heat >= 1.2) { roasted = true; Burst(Toy, "spark", 6); Say(T("say.toasted"), 1); }
                 }
                 else heat = 0;
             }
@@ -129,13 +129,13 @@ internal sealed partial class Scene
                 Once(item.Animation); Burst(mouth, item.Animation == "chill" ? "snow" : "heart", 5);
                 if (item.FoodKind == CareKind.Toy)
                 {
-                    Change(Phase.Bat); to = Offset(195, 19); Say("这颗适合拿来玩！", 1.25);
+                    Change(Phase.Bat); to = Offset(195, 19); Say(T("say.toy"), 1.25);
                 }
                 else
                 {
                     effect = item.Roast.Length == 0 || roasted ? item.Effect : ""; effectUntil = Now + item.Seconds;
                     Change(Phase.Done);
-                    if (effect == "frost") Say("试试冰晶烟圈吧", 1.6);
+                    if (effect == "frost") Say(T("say.frost"), 1.6);
                 }
                 break;
             case Phase.Bat:

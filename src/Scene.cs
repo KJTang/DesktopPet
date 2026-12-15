@@ -57,11 +57,11 @@ internal sealed partial class Scene
     {
         StandStill();
         Cancel(); var now = DateTimeOffset.UtcNow;
-        if (index < 0) { User.Stop(now); Say("休息一会儿"); }
+        if (index < 0) { User.Stop(now); Say(T("say.rest")); }
         else
         {
             var a = Pet.Activities[index]; User.Start(index, a.Minutes * 60, now);
-            Say(a.Label);
+            Say(Pet.LabelOf(a));
         }
         User.Save(); Loop(Task?.Animation ?? "idle");
     }
@@ -336,7 +336,7 @@ internal sealed partial class Scene
         if (textEnd > Now)
         {
             float size = Math.Clamp(13 * Unit, 12, 18);
-            using Font font = new("Microsoft YaHei UI", size, FontStyle.Regular, GraphicsUnit.Pixel);
+            using Font font = new(Locale.FontName, size, FontStyle.Regular, GraphicsUnit.Pixel);
             int w = (int)Math.Min(Math.Min(area.Width - 10, Desk.Width - 10), g.MeasureString(text, font).Width + 28);
             float xx = Math.Clamp(X - w * .5f, Desk.Left + 4, Desk.Right - w - 4);
             var rect = new RectangleF(xx, Math.Max(Desk.Top + 3, Y - Unit * 132 - size - 20), w, size + 16);

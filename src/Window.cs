@@ -118,7 +118,7 @@ internal class Layer : Form
             dc = CreateCompatibleDC(0);
             Info info = new() { Size = 40, Width = size.Width, Height = -size.Height, Planes = 1, Depth = 32 };
             dib = CreateDIBSection(dc, ref info, 0, out var bits, 0, 0);
-            if (dib == 0) throw new InvalidOperationException($"无法创建图层 {area.Size}");
+            if (dib == 0) throw new InvalidOperationException(T("err.layer",area.Size));
             old = SelectObject(dc, dib);
             bmp = new Bitmap(size.Width, size.Height, size.Width * 4, PixelFormat.Format32bppPArgb, bits);
         }

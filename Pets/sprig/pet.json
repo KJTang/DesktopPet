@@ -133,5 +133,43 @@
       "sitOnEdge": 12,
       "lookDown": 12
     }
+  },
+  "translations": {
+    "en": {
+      "芽龙": "Sprig",
+      "爱在高处吹泡泡的薄荷色小龙": "A mint dragon who blows bubbles on high ledges",
+      "投喂": "Feed",
+      "林间新芽": "New Sprout",
+      "萤光旅客": "Glow Walker",
+      "雨林向导": "Forest Guide",
+      "云顶信使": "Cloud Courier",
+      "星夜守林龙": "Star Warden",
+      "烤云朵": "Cloud puff",
+      "霜露果": "Frost berry",
+      "森林暖汤": "Forest soup",
+      "穿泡泡": "Bubble rings",
+      "接星星": "Catch a star",
+      "追萤火": "Fireflies",
+      "观星": "Stargaze",
+      "点亮夜灯": "Light lanterns"
+    },
+    "ja": {
+      "芽龙": "スプリッグ",
+      "爱在高处吹泡泡的薄荷色小龙": "高い所で泡を吹くミント色の小さな竜",
+      "投喂": "ごはん",
+      "林间新芽": "森の新芽",
+      "萤光旅客": "蛍の旅人",
+      "雨林向导": "森の案内人",
+      "云顶信使": "雲の配達員",
+      "星夜守林龙": "星夜の森の番人",
+      "烤云朵": "雲マシュマロ",
+      "霜露果": "霜の実",
+      "森林暖汤": "森のスープ",
+      "穿泡泡": "泡の輪",
+      "接星星": "星をキャッチ",
+      "追萤火": "蛍を追う",
+      "观星": "星の観察",
+      "点亮夜灯": "灯りをともす"
+    }
   }
 }

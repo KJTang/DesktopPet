@@ -18,12 +18,12 @@ internal sealed class PetPointer : IDisposable
     {
         if (Theme is not ("paw" or "capsule"))
         {
-            warnings.Add("未知指针主题，改用猫爪");
+            warnings.Add(T("err.theme"));
             Theme = "paw";
         }
         if (Hotspot is not [>= 0, >= 0])
         {
-            warnings.Add("指针热点无效，已恢复默认");
+            warnings.Add(T("err.tip"));
             Hotspot = [1, 1];
         }
         Bitmap? Read(string name)
@@ -32,24 +32,24 @@ internal sealed class PetPointer : IDisposable
             if (!File.Exists(file)) return null;
             try
             {
-                if (new FileInfo(file).Length > 1_000_000) throw new InvalidDataException("文件超过 1 MB");
+                if (new FileInfo(file).Length > 1_000_000) throw new InvalidDataException(T("err.iconSize"));
                 using var source = new Bitmap(file);
                 if (source.Width != source.Height || source.Width is < 16 or > 128)
-                    throw new InvalidDataException("需要 16～128 像素的正方形 PNG");
+                    throw new InvalidDataException(T("err.square"));
                 if (Hotspot.Any(x => x >= source.Width))
-                    throw new InvalidDataException("热点超出图像");
+                    throw new InvalidDataException(T("err.outside"));
                 if (hover != null && source.Width != hover.Width)
-                    throw new InvalidDataException("两张图应同尺寸");
+                    throw new InvalidDataException(T("err.match"));
                 bool visible = false;
                 for (int y = 0; !visible && y < source.Height; y++)
                     for (int x = 0; x < source.Width; x++)
                         if (source.GetPixel(x, y).A >= 64) { visible = true; break; }
-                if (!visible) throw new InvalidDataException("空白指针");
+                if (!visible) throw new InvalidDataException(T("err.blank"));
                 return new Bitmap(source);
             }
             catch (Exception e)
             {
-                warnings.Add($"{Path.GetFileName(folder)}/{name} 加载失败，使用备用指针。{e.Message}");
+                warnings.Add(T("err.cursor", Path.GetFileName(folder), name, e.Message));
                 return null;
             }
         }

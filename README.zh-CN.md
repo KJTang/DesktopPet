@@ -1,0 +1,172 @@
+# desktoppet
+
+[English](README.md) · **简体中文**
+
+一款离线运行的 Windows 像素桌宠。你可以把宠物拎到窗沿上，看它坐着晃腿，也可以扔一颗毛线球，等它拍回来。
+
+<p align="center">
+  <img src="docs/samples.gif" width="528" alt="麻薯、芽龙和芋圆挥手、跳跃、坐下和睡觉的动画">
+</p>
+
+**项目完全通过 OpenAI Codex 的 Vibe Coding 方式开发。** 创作者用自然语言提出想法，试玩并调整设计。Codex 编写了全部程序代码、像素动画生成工具、测试和发布脚本。
+
+[下载运行](#下载运行) · [切换语言](#切换语言) · [桌面探索](#桌面探索) · [日常照料](#日常照料) · [制作宠物](#制作宠物) · [源码构建](#源码构建) · [MIT 许可证](LICENSE)
+
+## 下载运行
+
+支持 **Windows 10 / 11 x64**。便携包已包含 .NET 运行时，无需安装 Codex、登录或联网。
+
+1. 从仓库 **Releases** 下载 Windows x64 便携包。若尚未发布，可从 **Actions → Windows desktop build** 最近一次成功记录下载 `desktoppet-win-x64`，或按下方说明自行编译。
+2. 将整个 ZIP 解压到可写目录，保留 `desktoppet.exe` 和旁边的 `Pets` 文件夹。
+3. 双击 EXE，宠物会出现在光标所在屏幕的右下角。右键打开菜单，点左下角「我的宠物」，再点头像切换。
+
+三只原创宠物随源码和便携包提供，每只都有 37 组动画、275 个帧位，各有不同的食谱、小游戏和探索习惯。
+
+| 宠物 | 第一次可以试试 |
+| --- | --- |
+| 麻薯 · 橘白猫 | 扔毛线球，等它拍回来。给它一颗冰莓，看看它会吃还是会玩 |
+| 芽龙 · 薄荷色幼龙 | 喂霜露果，20 秒内开始穿泡泡游戏，泡泡会结冰 |
+| 芋圆 · 紫色垂耳兔 | 喂芋泥布丁，25 秒内玩抛花球，花球会变成爱心 |
+
+<p align="center"><img src="docs/pets.png" alt="我的宠物中的三个示例包" width="290"></p>
+
+找不到宠物时，单击托盘图标可以召回并解除鼠标穿透。右键托盘图标可以打开菜单、切换语言或退出。
+
+## 切换语言
+
+v0.5 支持 **简体中文、English、日本語**。右键宠物 → 齿轮「设置」→ 底部中间的「语言」，也可以右键托盘图标选择语言。切换立即生效，会保存到当前配置，进行中的陪伴和养成数据不受影响。
+
+默认跟随 Windows 显示语言。中文系统使用简体中文，日文系统使用日文，其他系统使用英文。旧 Mod 缺少翻译时显示作者原文。
+
+<p align="center">
+  <img src="docs/zh-Hans-language.png" alt="语言选择" width="288">
+  <img src="docs/ja-home.png" alt="日语主菜单" width="288">
+</p>
+
+## 日常操作
+
+<p align="center">
+  <img src="docs/menu.png" alt="右键主菜单" width="300">
+  <img src="docs/settings.png" alt="设置与开机启动" width="300">
+</p>
+
+| 操作 | 效果 |
+| --- | --- |
+| 单击、双击 | 打招呼、表演招牌动作 |
+| 在头部来回移动光标约一秒 | 摸头，触发专属表情 |
+| 拖动、松手、滚轮 | 跨屏移动、抛出、落地、缩放 |
+| 喂食 | 拖到嘴边，或者等它自己吃 |
+| 玩耍 | 点一下玩具或拖高后松开。追光时停下来等它扑过来 |
+| 陪我 | 学习和工作共享累计时间，达到 10 分钟、1 小时、5 小时、20 小时更换称号 |
+| 休息 | 主动安排后需要单击叫醒，自行打盹会自动醒来 |
+| 右键、Esc | 收起玩具或关闭菜单。前台应用也可能收到 Esc |
+
+在「设置」可以开启专注模式、锁定位置、全屏隐藏、鼠标穿透和开机启动。开机启动默认关闭，仅在当前用户的启动目录创建 `desktoppet.lnk`。按 Win + R 输入 `shell:startup` 可查看。
+
+## 桌面探索
+
+<p align="center"><img src="docs/exploration.gif" alt="用示意窗框演示爬墙、翻越、坐窗沿" width="336"></p>
+
+打开一个宽一些的普通窗口，保留上方空间。把宠物拖到窗口顶部，看到短线后缓慢松手。它会站在窗沿上，跟随窗口移动。窗口最小化后，它会落到下方的平台或地面。
+
+想看跳跃时，可以把窗沿放到比任务栏高约一个宠物身高的位置，右键选择羽毛图标「探索 → 跳上去」。也可以拖到窗口露出的左侧或屏幕外边缘，等爪印出现后松开。
+
+<p align="center">
+  <img src="docs/explore.png" alt="跳跃、爬墙与坐姿指令" width="300">
+  <img src="docs/roam.png" alt="探索设置" width="300">
+</p>
+
+「设置 → 探索设置」可调整自主探索频率、攀爬、窗沿停留和点击范围，也可关闭专属指针。默认「舒适」，还有「紧凑」与「宽松」两档。指针尖端就是实际点击点，按下后图标会变化。
+
+<p align="center"><img src="docs/pointers.png" width="288" alt="猫爪指针的悬停和按下效果"></p>
+
+喂食和游戏期间，四个角标围住的范围会接住鼠标点击。圈心和道具之间的空白也能防误点，点空不会得分。右键可退出，范围外的桌面正常使用。特殊窗口、遮挡严重的窗沿或空间不足的位置可能被跳过。[窗口和点击规则（英文）](docs/WINDOWS.md)
+
+## 日常照料
+
+初始饱食度 72、心情 40、精力 75。点击右键菜单上的状态条可查看原因、建议和剩余冷却时间。桌面上只通过动作表达状态。
+
+<p align="center">
+  <img src="docs/mood.png" alt="心情与冷却说明" width="300">
+  <img src="docs/food.png" alt="食物和收益预览" width="300">
+</p>
+
+- 主食在饱食度不超过 55 时可以吃，零食上限为 85，各自消化 30 分钟。
+- 抚摸、进食和完成游戏各自每小时提供一次有效陪伴。过去 60 分钟最多增加 4 点心情，过去 24 小时最多增加 14 点。冷却期间仍然能玩。
+- 有效陪伴带来 90 分钟安心时间。每天分散陪伴 3～4 次，在每天在线 8 小时的模拟中，第 3～4 天首次达到开心。
+- 睡觉恢复精力。精力降到 20 时会在空闲时入睡，到 75 自动醒来。关闭应用后不扣状态。[完整规则和一周推演（英文）](docs/CARE.md)
+
+## 制作宠物
+
+从「我的宠物 → 打开目录」进入当前使用的 Pets 文件夹。复制一个示例包，修改 `pet.json` 中的 `id` 和 `name`，再点「重新加载」。保持已发布宠物的 ID 稳定，养成状态按 ID 保存。
+
+最小宠物包只需要一张透明的 192 × 208 像素 `Pets/sprout/atlas.png` 和下列 `Pets/sprout/pet.json`。
+
+```json
+{
+  "id": "sprout",
+  "name": "芽芽",
+  "careLabel": "浇水",
+  "foods": [
+    { "label": "雨水", "kind": "meal", "icon": "bowl" },
+    { "label": "露珠", "kind": "snack", "icon": "berry" }
+  ],
+  "games": [
+    { "label": "追光", "icon": "light", "template": "chase", "rounds": 3 }
+  ],
+  "translations": {
+    "en": { "芽芽": "Sprout", "浇水": "Water", "雨水": "Rainwater", "露珠": "Dew", "追光": "Chase the light" },
+    "ja": { "芽芽": "ふたば", "浇水": "水やり", "雨水": "雨水", "露珠": "しずく", "追光": "光を追う" }
+  }
+}
+```
+
+- [Mod 指南](MODDING.md) · [Agent 协作指南](AGENTS.md)
+- [外部素材与本地宠物包接入](docs/EXTERNAL-PETS.md)，含可直接交给 Agent 的任务模板
+- [宠物配置 Schema](schemas/pet.schema.json) · [动作配置 Schema](schemas/motions.schema.json)
+
+## 源码构建
+
+在 Windows x64 上安装 .NET 10 SDK，进入仓库根目录打开 PowerShell。首次还原可能需要连接 NuGet。
+
+```powershell
+dotnet build src/desktoppet.csproj -c Release
+dotnet run --project src/desktoppet.csproj -c Release
+```
+
+应用使用 C#、WinForms、Win32 分层窗口和 System.Drawing。普通构建读取仓库内的 PNG 和 JSON，不依赖 Node。可选的 `Tools/Mochi/` 工具使用 Node.js 与 pngjs。运行 `node Tools/Mochi/check.cjs sprig` 校验图集，参数也可换成 mochi 或 taro。生成器 build.cjs 会覆盖目标宠物的图集和动作表，预览工具 samples.cjs 还需 sharp。
+
+### 验证
+
+```powershell
+foreach ($pet in 'mochi','sprig','taro') {
+    dotnet run --project src/desktoppet.csproj -c Release -- --check-mod "Pets/$pet"
+    if ($LASTEXITCODE) { throw "Invalid pack: $pet" }
+}
+dotnet run --project src/desktoppet.csproj -c Release -- --verify
+dotnet run --project src/desktoppet.csproj -c Release -- --smoke
+dotnet run --project src/desktoppet.csproj -c Release -- --window-test
+```
+
+最后两项需要交互式 Windows 桌面，会短暂显示测试窗口。程序使用隔离存档和临时启动目录。报告分别在 `artifacts/mod-check.json`、`artifacts/checks/result.txt`、`artifacts/smoke/result.txt` 和 `artifacts/windows/result.txt`。
+
+### 生成便携包
+
+```powershell
+.\build.ps1
+Compress-Archive -LiteralPath .\dist\desktoppet-public -DestinationPath .\dist\desktoppet-win-x64.zip -Force
+```
+
+发布时使用干净的输出目录。脚本会打包自包含 EXE、三套示例、文档、Schema 和许可证，不会删除旧目录里的额外文件。GitHub Actions 在推送和 PR 时自动构建、检查并上传便携包。维护者可将测试后的 ZIP 附加到 Release。
+
+## 存档与升级
+
+公开版存档在 `%LOCALAPPDATA%\desktoppet\profile.json`，个人版使用同目录的 `personal.json`，日志为 `pet.log`。喂食和玩耍暂停陪伴计时，切宠结束当次活动但保留已经累计的时间。离线结算最多到本次活动原定结束时刻。
+
+退出旧版后将新版解压到独立目录，再复制自制宠物目录。v0.5 可直接读取 v0.4 存档。更早版本首次迁移时会在存档旁保留 `.pre-v04.bak` 备份。若启用开机启动，移动程序前先关闭，移动后重新开启。
+
+卸载前关闭开机启动，从托盘退出并删除程序目录。存档可以保留供下次使用。
+
+## 许可证
+
+[MIT 许可证](LICENSE) 覆盖项目原创代码、文档和麻薯、芽龙、芋圆的原创素材。可修改、再分发和商用，需保留版权及许可声明。第三方组件和独立导入的角色素材遵循各自的许可条款。

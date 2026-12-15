@@ -1,5 +1,22 @@
 # 制作一只宠物
 
+[中文首页](README.zh-CN.md) · [English](README.md) · [第三方素材接入与 Agent 任务模板](docs/EXTERNAL-PETS.md)
+
+## v0.5 多语言
+
+将下面的字段合并到 pet.json 顶层。以原有显示文本为键，保持 ID 和动作名不变。可翻译 name、description、careLabel、titles 中的称号和 foods、games、activities 的 label。如果包的原文是英文，也可以填写 zh-Hans 和 ja 的翻译。
+
+```json
+{
+  "translations": {
+    "en": { "芽芽": "Sprout", "浇水": "Water", "露珠": "Dew", "追光": "Chase the light" },
+    "ja": { "芽芽": "ふたば", "浇水": "水やり", "露珠": "しずく", "追光": "光を追う" }
+  }
+}
+```
+
+缺少译文时直接使用原文。未配置的通用照料、常备餐和默认称号由应用翻译。重新加载后，可在「设置 → 语言」或托盘的语言菜单中检查。语言切换不改变游戏进度。
+
 ## 选择起点
 
 公开版预装了三套完整示例，解压即可使用。右键宠物，点左下角「我的宠物」，点击头像切换。每个包的 atlas.png 和 motions.json 都已经生成，不需要安装 Node。

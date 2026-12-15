@@ -123,5 +123,41 @@
       "sitOnEdge": 55,
       "lookDown": 15
     }
+  },
+  "translations": {
+    "en": {
+      "芋圆": "Taro",
+      "喜欢花朵和窗沿的紫色垂耳兔": "A lilac bunny who loves flowers and window ledges",
+      "喂食": "Feed",
+      "初来花园": "Garden Guest",
+      "小花苗": "Seedling",
+      "花圃助手": "Garden Aide",
+      "月下园丁": "Moon Gardener",
+      "四季花匠": "Master Florist",
+      "蔬菜沙拉": "Garden salad",
+      "芋泥布丁": "Taro pudding",
+      "小花球": "Flower ball",
+      "抛花球": "Flower toss",
+      "追月光": "Moon chase",
+      "读植物图鉴": "Study plants",
+      "照看花圃": "Tend flowers"
+    },
+    "ja": {
+      "芋圆": "タロ",
+      "喜欢花朵和窗沿的紫色垂耳兔": "花と窓辺が好きな紫色のたれ耳うさぎ",
+      "喂食": "ごはん",
+      "初来花园": "庭の新入り",
+      "小花苗": "小さな苗",
+      "花圃助手": "花壇の助手",
+      "月下园丁": "月夜の庭師",
+      "四季花匠": "四季の花職人",
+      "蔬菜沙拉": "野菜サラダ",
+      "芋泥布丁": "タロプリン",
+      "小花球": "花のボール",
+      "抛花球": "花玉投げ",
+      "追月光": "月光を追う",
+      "读植物图鉴": "植物図鑑を読む",
+      "照看花圃": "花のお世話"
+    }
   }
 }

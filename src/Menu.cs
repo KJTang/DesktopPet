@@ -22,7 +22,13 @@ internal static class Ui
             Trimming = StringTrimming.EllipsisCharacter,
             FormatFlags = StringFormatFlags.NoWrap
         };
-        g.DrawString(s, f, b, rect, fmt);
+        float width = g.MeasureString(s, f, int.MaxValue, fmt).Width;
+        if (width <= rect.Width || f.Size <= 10) g.DrawString(s, f, b, rect, fmt);
+        else
+        {
+            using var small = new Font(f.FontFamily, Math.Max(10, f.Size * (rect.Width - 2) / width), f.Style, f.Unit);
+            g.DrawString(s, small, b, rect, fmt);
+        }
     }
 }
 
@@ -39,9 +45,17 @@ internal sealed partial class PetMenu : Layer
     Point corner;
     PointF mouse;
     MouseButtons menuPress;
-    readonly Font title = new("Microsoft YaHei UI", 18, FontStyle.Bold, GraphicsUnit.Pixel),
-        normal = new("Microsoft YaHei UI", 14, FontStyle.Bold, GraphicsUnit.Pixel),
-        info = new("Microsoft YaHei UI", 12, FontStyle.Regular, GraphicsUnit.Pixel);
+    string? fontLocale;
+    Font title = null!, normal = null!, info = null!;
+    void UpdateFonts()
+    {
+        if (fontLocale == Locale.Code) return;
+        title?.Dispose(); normal?.Dispose(); info?.Dispose();
+        title = new(Locale.FontName, 18, FontStyle.Bold, GraphicsUnit.Pixel);
+        normal = new(Locale.FontName, 14, FontStyle.Bold, GraphicsUnit.Pixel);
+        info = new(Locale.FontName, 12, FontStyle.Regular, GraphicsUnit.Pixel);
+        fontLocale = Locale.Code;
+    }
     static readonly Color white = Ui.C("FFF7E9"), muted = Ui.C("AAA9BA"), night = Ui.C("22202D"), tile = Ui.C("302D40");
     Scene S => host.World;
     Pet P => S.Pet;
@@ -99,94 +113,84 @@ internal sealed partial class PetMenu : Layer
         switch (page)
         {
             case "home":
-                if (P.Foods.Count > 0) list.Add(new(P.CareLabel, "bowl", $"{P.Foods.Count} 种选择", () => Open("food")));
-                if (P.Games.Count > 0) list.Add(new("玩耍", "ball", $"{P.Games.Count} 个游戏", () => Open("game")));
-                if (P.Activities.Count > 0) list.Add(new("陪我", "book", S.Task != null ? TimeLeft() : "学习 · 打工", () => Open("task"), S.Task != null));
-                list.Add(new(S.Sleeping ? "叫醒" : "休息", "moon", S.Sleeping ? "伸个懒腰" : "原地打个盹", CloseDo(() => { if (S.Sleeping) S.Wake(); else S.Sleep(true); })));
-                list.Add(new("探索", "feather", "跳跃 · 窗沿", () => Open("explore")));
-                list.Add(new("设置", "gear", "大小 · 专注", () => Open("settings")));
+                if (P.Foods.Count > 0) list.Add(new(P.FeedName, "bowl", T("food.count", P.Foods.Count), () => Open("food")));
+                if (P.Games.Count > 0) list.Add(new(T("game"), "ball", T("game.count", P.Games.Count), () => Open("game")));
+                if (P.Activities.Count > 0) list.Add(new(T("task"), "book", S.Task != null ? TimeLeft() : T("task.hint"), () => Open("task"), S.Task != null));
+                list.Add(new(S.Sleeping ? T("wake") : T("rest"), "moon", S.Sleeping ? T("wake.hint") : T("rest.hint"), CloseDo(() => { if (S.Sleeping) S.Wake(); else S.Sleep(true); })));
+                list.Add(new(T("explore"), "feather", T("explore.hint"), () => Open("explore")));
+                list.Add(new(T("settings"), "gear", T("settings.hint"), () => Open("settings")));
                 break;
             case "explore":
                 void MoveTo(string label, string icon, string hint, string command) =>
                     list.Add(new(label, icon, hint, CloseDo(() => host.Explore(command))));
-                MoveTo("跳上去", "star", "寻找窗沿", "jump");
-                MoveTo("爬墙", "paw", "抓住侧边", "climb");
-                if (S.Sitting || S.Action == "ledge_look") MoveTo("站起来", "happy", "结束休息", "rise");
-                else MoveTo("坐一会儿", "moon", "留在原处", "sit");
-                MoveTo("趴下", "light", "探头看看", "look");
-                MoveTo("回到地面", "home", "跳下窗沿", "down");
-                list.Add(new("动作预览", "ball", $"{P.Motions.Count} 组动作", () => Open("motion")));
+                MoveTo(T("jump"), "star", T("jump.hint"), "jump");
+                MoveTo(T("climb"), "paw", T("climb.hint"), "climb");
+                if (S.Sitting || S.Action == "ledge_look") MoveTo(T("stand"), "happy", T("stand.hint"), "rise");
+                else MoveTo(T("sit"), "moon", T("sit.hint"), "sit");
+                MoveTo(T("look"), "light", T("look.hint"), "look");
+                MoveTo(T("down"), "home", T("down.hint"), "down");
+                list.Add(new(T("motion"), "ball", T("motion.count", P.Motions.Count), () => Open("motion")));
                 break;
             case "roam":
                 var pref = S.User;
-                list.Add(new("探索模式", "feather", new[] { "关闭", "仅手动", "标准", "活泼" }[pref.ExploreMode], () =>
+                list.Add(new(T("roam.mode"), "feather", new[] { T("roam.off"), T("roam.manual"), T("roam.normal"), T("roam.active") }[pref.ExploreMode], () =>
                 {
                     pref.ExploreMode = (pref.ExploreMode + 1) % 4; host.OptionsChanged();
                 }));
-                list.Add(new("攀爬", "paw", pref.Walls ? "已开启" : "已关闭", () => { pref.Walls = !pref.Walls; host.OptionsChanged(); }, pref.Walls));
-                list.Add(new("窗沿停留", "moon", pref.Ledges ? "已开启" : "已关闭", () => { pref.Ledges = !pref.Ledges; host.OptionsChanged(); }, pref.Ledges));
-                list.Add(new("游戏区", "ball", pref.ClearBorder ? "清晰边框" : "淡色角标", () => { pref.ClearBorder = !pref.ClearBorder; S.Save(); }));
-                list.Add(new("点击范围", "pointer", new[] { "紧凑", "舒适", "宽松" }[pref.ClickSize], () =>
+                list.Add(new(T("roam.wall"), "paw", pref.Walls ? T("on") : T("off"), () => { pref.Walls = !pref.Walls; host.OptionsChanged(); }, pref.Walls));
+                list.Add(new(T("roam.ledge"), "moon", pref.Ledges ? T("on") : T("off"), () => { pref.Ledges = !pref.Ledges; host.OptionsChanged(); }, pref.Ledges));
+                list.Add(new(T("roam.zone"), "ball", pref.ClearBorder ? T("border.strong") : T("border.light"), () => { pref.ClearBorder = !pref.ClearBorder; S.Save(); }));
+                list.Add(new(T("click.size"), "pointer", new[] { T("click.small"), T("click.default"), T("click.large") }[pref.ClickSize], () =>
                 {
                     pref.ClickSize = (pref.ClickSize + 1) % 3; S.Save();
                 }));
-                list.Add(new("专属指针", "paw", pref.PetCursor ? "已开启" : "已关闭", () =>
+                list.Add(new(T("click.cursor"), "paw", pref.PetCursor ? T("on") : T("off"), () =>
                 {
                     pref.PetCursor = !pref.PetCursor; S.Save();
                 }, pref.PetCursor));
                 break;
             case "food":
-                foreach (var f in P.Foods) list.Add(new(f.Label, f.Icon, f.Roast != "" ? "可烤制" : f.OnDrop == "bat" ? "拨着玩" : "送到嘴边", CloseDo(() => S.Offer(f))));
+                foreach (var f in P.Foods) list.Add(new(P.LabelOf(f), f.Icon, f.Roast != "" ? T("toastable") : f.OnDrop == "bat" ? T("toy") : T("feed.drag"), CloseDo(() => S.Offer(f))));
                 break;
             case "game":
-                foreach (var game in P.Games) list.Add(new(game.Label, game.Variants.GetValueOrDefault(S.Effect) ?? game.Icon,
-                    game.Template switch { "throw_return" => "点击或拖放", "chase" => "移动再停下", _ => "光标穿过" }, CloseDo(() => S.Play(game))));
+                foreach (var game in P.Games) list.Add(new(P.LabelOf(game), game.Variants.GetValueOrDefault(S.Effect) ?? game.Icon,
+                    game.Template switch { "throw_return" => T("game.throw"), "chase" => T("game.chase"), _ => T("game.ring") }, CloseDo(() => S.Play(game))));
                 break;
             case "task":
-                if (S.Task != null) list.Add(new("结束陪伴", "badge", "保留已用时间", CloseDo(() => S.Activity(-1)), true));
+                if (S.Task != null) list.Add(new(T("task.stop"), "badge", T("task.keep"), CloseDo(() => S.Activity(-1)), true));
                 foreach (var a in P.Activities)
                 {
                     int index = P.Activities.IndexOf(a); bool current = S.User.TaskIndex == index;
-                    list.Add(new(a.Label, a.Icon, current ? "剩余 " + TimeLeft() : $"{a.Minutes} 分钟", CloseDo(() => { if (!current) S.Activity(index); }), current));
+                    list.Add(new(P.LabelOf(a), a.Icon, current ? T("remaining", TimeLeft()) : T("minutes", a.Minutes), CloseDo(() => { if (!current) S.Activity(index); }), current));
                 }
                 break;
             case "pets":
-                list.Add(new("打开目录", "home", "添加宠物包", CloseDo(host.Browse)));
-                list.Add(new("重新加载", "spark", "应用配置", CloseDo(host.Reload)));
-                foreach (var a in host.Library.Pets) list.Add(new(a.Name, "paw", a == P ? "使用中" : a.Title(S.User.Stage), CloseDo(() => host.SelectPet(a.Id)), a == P, a));
+                list.Add(new(T("folder"), "home", T("folder.hint"), CloseDo(host.Browse)));
+                list.Add(new(T("reload"), "spark", T("reload.hint"), CloseDo(host.Reload)));
+                foreach (var a in host.Library.Pets) list.Add(new(a.DisplayName, "paw", a == P ? T("selected") : a.Title(S.User.Stage), CloseDo(() => host.SelectPet(a.Id)), a == P, a));
                 break;
             case "motion":
                 foreach (var (id, frames) in P.Motions)
                 {
-                    var label = id switch { "idle" => "待机", "run" => "奔跑", "wave" => "招手", "jump" => "跳跃", "pet" => "摸头", "drag" => "被拎起", "fall" => "下落", "land" => "落地", "sleep" => "睡觉", "eat" => "进食", "chill" => "打寒颤", "blow" => "吹气", "catch" => "接球", "bump" => "顶球", "study" => "学习", "work" => "打工", "watch" => "观察", "play" => "玩耍", "stretch" => "伸懒腰", "curious" => "好奇", "full" => "吃饱", "nap" => "打盹", "wake" => "睡醒", _ => id };
-                    label = id switch
-                    {
-                        "wall_grab" => "抓住墙壁",
-                        "climb" => "交替攀爬",
-                        "climb_look" => "攀爬回头",
-                        "wall_slide" => "滑下",
-                        "wall_jump" => "蹬墙跳",
-                        "hang" => "双爪悬挂",
-                        "peek" => "探头",
-                        "pull_up" => "翻上窗沿",
-                        "sit_down" => "坐下",
-                        "sit_idle" => "晃晃腿",
-                        "stand_up" => "起身",
-                        "ledge_look" => "趴窗张望",
-                        "balance" => "保持平衡",
-                        "surprise_fall" => "突然抓空",
-                        _ => label
-                    };
-                    list.Add(new(label, "paw", frames.Length + " 帧", CloseDo(() => S.Preview(id))));
+                    var label = MotionName(id);
+                    list.Add(new(label, "paw", T("frames", frames.Length), CloseDo(() => S.Preview(id))));
                 }
                 break;
             case "settings":
-                list.Add(new("缩小", "paw", "−  16", () => host.Zoom(-16)));
-                list.Add(new("放大", "paw", "+  16", () => host.Zoom(16)));
-                list.Add(new("专注模式", "feather", S.User.Focus ? "已开启" : "减少走动", () => { S.User.Focus = !S.User.Focus; host.OptionsChanged(); }, S.User.Focus));
-                list.Add(new("锁定位置", "home", S.User.Locked ? "已锁定" : "允许拖放", () => { host.ToggleLock(); }, S.User.Locked));
-                list.Add(new("全屏隐藏", "moon", S.User.HideFull ? "已开启" : "已关闭", () => { S.User.HideFull = !S.User.HideFull; S.Save(); }, S.User.HideFull));
-                list.Add(new("鼠标穿透", "pointer", "从托盘恢复", CloseDo(host.ToggleThrough)));
+                list.Add(new(T("smaller"), "paw", "−  16", () => host.Zoom(-16)));
+                list.Add(new(T("larger"), "paw", "+  16", () => host.Zoom(16)));
+                list.Add(new(T("focus"), "feather", S.User.Focus ? T("on") : T("focus.hint"), () => { S.User.Focus = !S.User.Focus; host.OptionsChanged(); }, S.User.Focus));
+                list.Add(new(T("lock"), "home", S.User.Locked ? T("lock.on") : T("lock.off"), () => { host.ToggleLock(); }, S.User.Locked));
+                list.Add(new(T("fullscreen"), "moon", S.User.HideFull ? T("fullscreen.on") : T("off"), () => { S.User.HideFull = !S.User.HideFull; S.Save(); }, S.User.HideFull));
+                list.Add(new(T("through"), "pointer", T("through.hint"), CloseDo(host.ToggleThrough)));
+                break;
+            case "language":
+                foreach (var code in Locale.Choices)
+                {
+                    bool selected = S.User.Language == code;
+                    var hint = code == "auto" ? Locale.Native(Locale.Resolve("auto")) : selected ? T("language.current") : code;
+                    list.Add(new(Locale.Native(code), selected ? "badge" : "note", hint, () => host.ChangeLanguage(code), selected));
+                }
                 break;
         }
         return list;
@@ -207,9 +211,9 @@ internal sealed partial class PetMenu : Layer
             float width = (float)value * .72f;
             if (width > .5f) Ui.Box(g, new(x + 10, 124, width, 6), color, Math.Min(3, width / 2));
         }
-        Meter(0, "饱食度 ›", care.Fullness, Ui.C("FFC481"));
-        Meter(1, "心情 ›", care.Mood, Ui.C("FF9DAC"));
-        Meter(2, "精力 ›", care.Energy, Ui.C("91E3D6"));
+        Meter(0, T("fullness") + " ›", care.Fullness, Ui.C("FFC481"));
+        Meter(1, T("mood") + " ›", care.Mood, Ui.C("FF9DAC"));
+        Meter(2, T("energy") + " ›", care.Energy, Ui.C("91E3D6"));
     }
 
     void DrawStartup(Graphics g)
@@ -218,8 +222,8 @@ internal sealed partial class PetMenu : Layer
         bool on = host.Startup.Enabled;
         Ui.Box(g, row, row.Contains(mouse) ? Ui.C("474156") : tile, 12);
         Props.Draw(g, "light", 41, 116, 30, S.Now);
-        Ui.Label(g, "开机启动", normal, white, new(64, 93, 160, 24));
-        Ui.Label(g, host.Startup.Error != null ? "无法访问启动目录" : on ? "已开启 · 登录后自动运行" : "已关闭 · 仅限当前用户",
+        Ui.Label(g, T("boot"), normal, white, new(64, 93, 160, 24));
+        Ui.Label(g, host.Startup.Error != null ? T("boot.error") : on ? T("boot.on") : T("boot.off"),
             info, muted, new(64, 116, 184, 21));
         Ui.Box(g, new(250, 104, 46, 24), on ? P.Tint : Ui.C("59546B"), 12);
         Ui.Box(g, new(on ? 275 : 253, 107, 18, 18), on ? night : white, 9);
@@ -228,6 +232,7 @@ internal sealed partial class PetMenu : Layer
 
     public void PaintMenu(Graphics g, string? previewPage = null)
     {
+        UpdateFonts();
         if (previewPage != null) page = previewPage;
         g.Clear(Color.FromArgb(2, 0, 0, 0));
         targets.Clear(); g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
@@ -236,24 +241,26 @@ internal sealed partial class PetMenu : Layer
         Ui.Box(g, new(1, 1, W - 2, H - 2), night, 19);
         Ui.Box(g, new(14, 14, 62, 62), Ui.C("3A3548"), 16);
         new Pose(new(45, 72), .30f, false, P.Frame("idle", S.Now)).Draw(g, P);
-        string heading = page switch { "mood" => "心情", "fullness" => "饱食度", "energy" => "精力", "motion" => "动作预览", "pets" => "我的宠物", "settings" => "桌面设置", "food" => P.CareLabel, "game" => "玩耍", "task" => "陪我", _ => P.Name };
-        if (page == "explore") heading = "桌面探索";
-        if (page == "roam") heading = "探索设置";
+        string heading = page switch { "mood" => T("mood"), "fullness" => T("fullness"), "energy" => T("energy"), "motion" => T("motion"), "pets" => T("pets"), "settings" => T("settings.title"), "food" => P.FeedName, "game" => T("game"), "task" => T("task"), _ => P.DisplayName };
+        if (page == "explore") heading = T("explore.title");
+        if (page == "roam") heading = T("roam");
+        if (page == "language") heading = T("language.title");
         Ui.Label(g, heading, title, white, new(88, 14, 175, 32));
         string sub = page switch
         {
-            "home" => S.Task is { } a ? a.Label + "  ·  " + TimeLeft() : S.Tag + "  ·  第 " + S.User.Days + " 天",
-            "explore" => S.User.Locked ? "当前位置已锁定" : S.HasWindow ? "正在窗沿上" : "拖到亮线处也能站上去",
-            "roam" => "点探索模式可循环切换",
-            "mood" => P.Name + "  ·  " + S.Care.MoodName,
-            "fullness" => P.Name + "  ·  " + S.Care.FoodName,
-            "energy" => P.Name + "  ·  " + (S.Sleeping ? "睡觉中" : S.Care.EnergyName),
-            "settings" => $"显示大小   {S.User.Size} px",
-            "task" => $"{S.Tag}  ·  累计 {(long)S.User.Total / 60} 分钟",
-            "food" => "选好后可以拖动食物",
-            "game" => "右键宠物可收起玩具",
-            "motion" => $"{P.Motions.Count} 组动作 · 第 {offset / 6 + 1} 页",
-            _ => $"已加载 {host.Library.Pets.Count} 个宠物包"
+            "language" => T("language.hint"),
+            "home" => S.Task is { } a ? P.LabelOf(a) + "  ·  " + TimeLeft() : T("day", S.Tag, S.User.Days),
+            "explore" => S.User.Locked ? T("explore.locked") : S.HasWindow ? T("explore.perch") : T("explore.drag"),
+            "roam" => T("roam.hint"),
+            "mood" => P.DisplayName + "  ·  " + S.Care.MoodName,
+            "fullness" => P.DisplayName + "  ·  " + S.Care.FoodName,
+            "energy" => P.DisplayName + "  ·  " + (S.Sleeping ? T("sleeping") : S.Care.EnergyName),
+            "settings" => T("size", S.User.Size),
+            "task" => T("task.total", S.Tag, (long)S.User.Total / 60),
+            "food" => T("food.hint"),
+            "game" => T("game.hint"),
+            "motion" => T("motion.page", P.Motions.Count, offset / 6 + 1),
+            _ => T("packs", host.Library.Pets.Count)
         };
         Ui.Label(g, sub, info, accent, new(88, 44, 192, 26));
         RectangleF x = new(278, 17, 32, 32);
@@ -285,11 +292,12 @@ internal sealed partial class PetMenu : Layer
         {
             string note = page switch
             {
-                "task" => "两项共享成长时间，随时可以结束。",
-                "food" => "不拖动也能喂，稍等片刻就好。",
-                "pets" => "修改宠物包后，点「重新加载」。",
-                "roam" => "游戏区内点空也会拦住点击。",
-                _ => "随时右键结束，没有失败惩罚。"
+                "language" => T("language.note"),
+                "task" => T("task.note"),
+                "food" => T("food.note"),
+                "pets" => T("pets.note"),
+                "roam" => T("roam.note"),
+                _ => T("game.note")
             };
             Ui.Label(g, note, info, muted, new(10, 319, 306, 48), true);
         }
@@ -301,18 +309,19 @@ internal sealed partial class PetMenu : Layer
         }
         if (page == "home")
         {
-            Link("我的宠物", 14, 84, () => Open("pets"));
-            Link("回到角落", 121, 84, CloseDo(host.Recall));
-            Link("退出", 244, 62, CloseDo(host.Close));
+            Link(T("pets"), 14, 84, () => Open("pets"));
+            Link(T("recall"), 121, 84, CloseDo(host.Recall));
+            Link(T("exit"), 244, 62, CloseDo(host.Close));
         }
         else
         {
-            Link("‹   返回", 14, 76, () => Open(page == "motion" ? "explore" : page == "roam" ? "explore" : "home"));
-            if (offset > 0) Link("上一页", 147, 75, () => offset -= PageSize);
-            if (offset + PageSize < cards.Count) Link("下一页", 233, 75, () => offset += PageSize);
-            if (page is "explore" or "settings") Link("探索设置  ›", 205, 106, () => Open("roam"));
-            else if (cards.Count <= PageSize) Ui.Label(g, "desktoppet   /   0.4", info, muted, new(190, 396, 126, 34), true);
+            Link(T("back"), 14, 76, () => Open(page switch { "motion" or "roam" => "explore", "language" => "settings", _ => "home" }));
+            if (page == "settings") Link(T("language"), 100, 98, () => Open("language"));
+            if (offset > 0) Link(T("previous"), 147, 75, () => offset -= PageSize);
+            if (offset + PageSize < cards.Count) Link(T("next"), 233, 75, () => offset += PageSize);
+            if (page is "explore" or "settings") Link(T("roam") + "  ›", 205, 106, () => Open("roam"));
+            else if (cards.Count <= PageSize) Ui.Label(g, "desktoppet   /   0.5", info, muted, new(190, 396, 126, 34), true);
         }
     }
-    protected override void Dispose(bool disposing) { if (disposing) { title.Dispose(); normal.Dispose(); info.Dispose(); } base.Dispose(disposing); }
+    protected override void Dispose(bool disposing) { if (disposing) { title?.Dispose(); normal?.Dispose(); info?.Dispose(); } base.Dispose(disposing); }
 }

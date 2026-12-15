@@ -23,7 +23,9 @@ internal sealed class Desktop : Layer
     readonly EventWaitHandle? recall;
     Icon? animal;
     readonly ContextMenuStrip trayMenu = new();
-    readonly ToolStripMenuItem through = new("鼠标穿透"), focus = new("专注模式");
+    readonly ToolStripMenuItem through = new(), focus = new(), languages = new();
+    readonly Dictionary<ToolStripItem, string> trayKeys = new();
+    Font? trayFont;
     double previous, refresh, saveAt, menuAt;
     bool esc, left, right, hidden;
     long lastClick;
@@ -40,6 +42,7 @@ internal sealed class Desktop : Layer
     public Desktop(Library library, Profile user, EventWaitHandle? signal = null)
     {
         Library = library; profile = user; recall = signal;
+        Locale.Select(profile.Language);
         var pet = Library.Pets.Find(p => p.Id == profile.Pet) ??
                   Library.Pets.Find(p => p.Id == Data.DefaultPet) ?? Library.Pets[0];
         if (pet.Id != profile.Pet) profile.Stop(DateTimeOffset.UtcNow);
@@ -47,18 +50,23 @@ internal sealed class Desktop : Layer
         World = new(profile, pet, desk);
         profile.Pet = pet.Id;
         menu = new(this);
-        trayMenu.Font = new Font("Microsoft YaHei UI", 10);
-        trayMenu.Items.Add("打开宠物菜单", null, (_, _) => { if (PassThrough) ToggleThrough(); Popup(); });
-        trayMenu.Items.Add("召回到当前屏幕", null, (_, _) => Recall());
+        void Add(string key, Action run) => trayKeys.Add(trayMenu.Items.Add(T(key), null, (_, _) => run()), key);
+        Add("tray.open", () => { if (PassThrough) ToggleThrough(); Popup(); });
+        Add("tray.recall", Recall);
+        trayKeys.Add(through, "through"); trayKeys.Add(focus, "focus"); trayKeys.Add(languages, "language");
         trayMenu.Items.Add(through); through.Click += (_, _) => ToggleThrough();
         trayMenu.Items.Add(focus); focus.Click += (_, _) => { profile.Focus = !profile.Focus; OptionsChanged(); };
+        trayMenu.Items.Add(languages);
+        foreach (var choice in Locale.Choices)
+            languages.DropDownItems.Add(new ToolStripMenuItem(Locale.Native(choice), null, (_, _) => ChangeLanguage(choice)) { Tag = choice });
         trayMenu.Opening += (_, _) => { focus.Checked = profile.Focus; through.Checked = PassThrough; menu.Hide(); };
         trayMenu.Items.Add(new ToolStripSeparator());
-        trayMenu.Items.Add("打开宠物目录", null, (_, _) => Browse());
-        trayMenu.Items.Add("重新加载宠物", null, (_, _) => Reload());
-        trayMenu.Items.Add("退出 desktoppet", null, (_, _) => Close());
+        Add("tray.folder", Browse);
+        Add("tray.reload", Reload);
+        Add("tray.exit", Close);
         tray = new() { ContextMenuStrip = trayMenu };
         tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) Recall(); };
+        LocalizeTray();
         ChangeIcon();
         MouseDown += (_, e) =>
         {
@@ -96,7 +104,7 @@ internal sealed class Desktop : Layer
         art.Bounds = World.Area();
         Shown += (_, _) =>
         {
-            clock.Start(); tray.Visible = true; World.Say("右键打开菜单  ·  摸摸头", 3.6);
+            clock.Start(); tray.Visible = true; World.Say(T("welcome"), 3.6);
             if (Library.Warnings.Count > 0) Warn(string.Join("\n", Library.Warnings));
             Tick(); timer.Start();
         };
@@ -123,6 +131,30 @@ internal sealed class Desktop : Layer
         if (World.Busy) World.Cancel();
         if (World.Held) { World.Held = World.Dragging = false; World.Drop(); }
     }
+    void LocalizeTray()
+    {
+        var previousFont = trayFont;
+        trayMenu.Font = trayFont = new Font(Locale.FontName, 10);
+        previousFont?.Dispose();
+        foreach (var (item, key) in trayKeys) item.Text = T(key);
+        foreach (ToolStripMenuItem option in languages.DropDownItems)
+        {
+            var code = (string)option.Tag!;
+            option.Text = Locale.Native(code);
+            option.Checked = profile.Language == code;
+        }
+        tray.Text = "desktoppet · " + World.Pet.DisplayName;
+    }
+    internal void ChangeLanguage(string choice)
+    {
+        if (!Locale.Choices.Contains(choice)) return;
+        profile.Language = choice;
+        Locale.Select(choice);
+        LocalizeTray();
+        World.Say(Locale.Native(Locale.Code), 1);
+        World.Save();
+        if (menu.Visible) menu.Redraw();
+    }
     void ChangeIcon()
     {
         using Bitmap b = new(64, 64, PixelFormat.Format32bppArgb);
@@ -131,7 +163,7 @@ internal sealed class Desktop : Layer
         using var source = Icon.FromHandle(h);
         var next = (Icon)source.Clone(); DestroyIcon(h);
         tray.Icon = next; animal?.Dispose(); animal = next;
-        tray.Text = "desktoppet · " + World.Pet.Name;
+        tray.Text = "desktoppet · " + World.Pet.DisplayName;
     }
     void ReleaseMouse()
     {
@@ -179,7 +211,7 @@ internal sealed class Desktop : Layer
     public void ToggleStartup()
     {
         Startup.Toggle();
-        if (Startup.Error != null) Warn("开机启动设置未更改。" + Startup.Error);
+        if (Startup.Error != null) Warn(T("warn.boot", Startup.Error));
     }
     public void ToggleThrough()
     {
@@ -187,7 +219,7 @@ internal sealed class Desktop : Layer
         PassThrough = !PassThrough;
         World.PointerDisabled = PassThrough;
         if (PassThrough) { menu.Hide(); World.Cancel(); }
-        through.Checked = PassThrough; World.Say(PassThrough ? "穿透已开启 · 单击托盘图标恢复" : "可以互动了");
+        through.Checked = PassThrough; World.Say(PassThrough ? T("through.on") : T("through.off"));
     }
     public void Recall()
     {
@@ -216,7 +248,7 @@ internal sealed class Desktop : Layer
         World.PointerDisabled = PassThrough;
         scanAt = 0;
         World.Step(clock.Elapsed.TotalSeconds, 0, Cursor.Position, true, true);
-        World.Once("wave"); World.Say(pet.Name + "  ·  " + World.Tag);
+        World.Once("wave"); World.Say(pet.DisplayName + "  ·  " + World.Tag);
         World.Save(); ChangeIcon();
     }
     public void Reload()
@@ -227,7 +259,7 @@ internal sealed class Desktop : Layer
             var lib = new Library(Library.PathRoot);
             var old = Library; Library = lib; SelectPet(profile.Pet); old.Dispose();
             if (lib.Warnings.Count != 0) Warn(string.Join("\n", lib.Warnings));
-            else World.Say($"已加载 {lib.Pets.Count} 个宠物包");
+            else World.Say(T("packs", lib.Pets.Count));
         }
         catch (Exception e) { Warn(e.Message); }
     }
@@ -313,6 +345,7 @@ internal sealed class Desktop : Layer
     {
         timer.Stop(); timer.Dispose(); menu.Close(); menu.Dispose(); art.Close(); art.Dispose();
         World.Save(); tray.Visible = false; tray.Dispose(); trayMenu.Dispose(); animal?.Dispose();
+        trayFont?.Dispose();
         base.OnFormClosed(e);
     }
 }
@@ -335,8 +368,10 @@ internal static class Program
             using var signal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\desktoppet-recall-v1");
             if (!first) { signal.Set(); return 0; }
             Application.ThreadException += (_, e) => { Data.Log(e.Exception.ToString()); Application.Exit(); };
+            var profile = Profile.Load();
+            Locale.Select(profile.Language);
             using var library = new Library(Path.Combine(AppContext.BaseDirectory, "Pets"));
-            using var window = new Desktop(library, Profile.Load(), signal);
+            using var window = new Desktop(library, profile, signal);
             Application.Run(window);
             if (library != window.Library) window.Library.Dispose();
             return 0;

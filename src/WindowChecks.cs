@@ -39,7 +39,7 @@ internal static class WindowChecks
         public Peer()
         {
             var desk = Screen.PrimaryScreen!.WorkingArea;
-            Text = "desktoppet  ·  点击与窗沿测试  ·  自动退出";
+            Text = T("peer");
             StartPosition = FormStartPosition.Manual; AutoScaleMode = AutoScaleMode.None;
             BackColor = Ui.C("292634"); TopMost = true;
             Bounds = new(desk.Left + desk.Width / 8, desk.Top + Math.Max(170, desk.Height / 4), desk.Width * 3 / 4, desk.Height / 2);
@@ -98,8 +98,8 @@ internal static class WindowChecks
             using var lib = new Library(Path.Combine(AppContext.BaseDirectory, "Pets"));
             using var host = new Desktop(lib, new Profile { Locked = true, X = center.X, Y = center.Y, HideFull = false, ExploreMode = 1 });
             var s = host.World;
-            var ring = new Item { Template = "pointer_enter", Icon = "ring", Label = "烟圈", Rounds = 3 };
-            var ball = new Item { Template = "throw_return", Icon = "star", Label = "抛接", Rounds = 3 };
+            var ring = new Item { Template = "pointer_enter", Icon = "ring", Label = T("ring"), Rounds = 3 };
+            var ball = new Item { Template = "throw_return", Icon = "star", Label = T("star"), Rounds = 3 };
             int baseline = 0, i = 0; bool complete = false;
             Point saved = default;
             void Probe(Point point, bool inside, string name)

@@ -1,12 +1,14 @@
 # desktoppet
 
+**English** · [简体中文](README.zh-CN.md)
+
 A tiny, moddable pixel pet for Windows that lives on your desktop and runs entirely offline.
 
 <p align="center">
   <img src="docs/samples.gif" width="528" alt="Mochi the orange cat, Sprig the mint dragon, and Taro the lilac rabbit waving, jumping, and dozing off">
 </p>
 
-**Three pets are ready to play in v0.4.2.** Each comes with 37 animations, 275 frames, its own care menu, and a different approach to exploring your windows. All three packs ship with the portable app and the source tree. You can play offline without downloading artwork or running a sprite generator.
+**Three pets are ready to play.** Each comes with 37 animations, 275 frames, its own care menu, and a different approach to exploring your windows. All three packs ship with the portable app and the source tree. You can play offline without downloading artwork or running a sprite generator.
 
 | Pet | Try this |
 | --- | --- |
@@ -16,7 +18,18 @@ A tiny, moddable pixel pet for Windows that lives on your desktop and runs entir
 
 **Built entirely through vibe coding with OpenAI Codex.** The creator described the experience, tried each build, and guided the changes in plain language. Codex wrote all the code, including the Windows app, Mochi’s pixel animation tools, the tests, and the release scripts.
 
-[Quick start](#quick-start) · [Window exploration](#window-exploration) · [Care](#care) · [Make a pet](#make-a-pet) · [Build from source](#build-from-source) · [MIT license](LICENSE)
+[Quick start](#quick-start) · [Language](#language) · [Window exploration](#window-exploration) · [Care](#care) · [Make a pet](#make-a-pet) · [Build from source](#build-from-source) · [MIT license](LICENSE)
+
+## Language
+
+Version 0.5 supports **English**, **简体中文**, and **日本語**. Right-click your pet, choose the gear, then the center button at the bottom of Settings. You can also right-click the tray icon and open **Language**. Each choice is listed in its own language.
+
+Automatic follows the Windows display language at startup. Chinese locales use Simplified Chinese, Japanese locales use Japanese, and other locales use English. Changes take effect immediately and persist in your profile without interrupting an activity. Older packs keep their original labels when a translation is missing.
+
+<p align="center">
+  <img src="docs/en-language.png" alt="Automatic, Simplified Chinese, English and Japanese language choices" width="280">
+  <img src="docs/ja-home.png" alt="Mochi's main menu in Japanese" width="280">
+</p>
 
 ## Easier clicks in v0.4.1
 
@@ -37,22 +50,22 @@ Open **Settings → Exploration settings** and use the bottom row to cycle betwe
 The animation above uses an illustrative window frame. For an easy first jump, move a wide, non-maximized window so its top edge is about one pet height above the taskbar. Keep the area above it clear. Open the feather menu and choose the star. A high ledge may need an intermediate step or a climb up the window's exposed left side.
 
 <p align="center">
-  <img src="docs/explore.png" alt="Jump, climb, sit, look down, return to ground and motion preview" width="306">
-  <img src="docs/roam.png" alt="Exploration mode, wall climbing, ledges and play-area contrast" width="306">
+  <img src="docs/en-explore.png" alt="Jump, climb, sit, look down, return to ground and motion preview" width="306">
+  <img src="docs/en-roam.png" alt="Exploration mode, wall climbing, ledges and play-area contrast" width="306">
 </p>
 
 **Play without clicking through.** When you choose food or a game, four corner marks show the local play area. Empty space inside, including the middle of a ring, catches clicks without awarding points. Right-click inside to stop. The rest of your desktop stays usable. See the [window and input guide](docs/WINDOWS.md) for gestures, settings, and limitations.
 
 ## Quick start
 
-**Windows 10 or 11, x64.** The portable build includes the .NET runtime. No account, internet connection, or Codex installation is needed to play. The current app menus are in Simplified Chinese.
+**Windows 10 or 11, x64.** The portable build includes the .NET runtime. No account, internet connection, or Codex installation is needed to play.
 
 1. Get the Windows x64 ZIP from **Releases**, if available. You can also download the `desktoppet-win-x64` artifact from a successful **Windows desktop build** run under **Actions**.
 2. Extract the entire ZIP to a writable folder. Keep `desktoppet.exe` and the `Pets` folder together.
 3. Run `desktoppet.exe`. Look near the lower-right corner of the screen that contains your pointer. Right-click the pet to open its menu.
 4. Choose **My Pets** at the bottom left, then click a portrait to switch. Mochi greets you on first launch and your selection is saved for next time.
 
-<p align="center"><img src="docs/pets.png" alt="Pet picker showing all three installed pets" width="290"></p>
+<p align="center"><img src="docs/en-pets.png" alt="Pet picker showing all three installed pets" width="290"></p>
 
 **Lost your pet?** Click the system tray icon to bring it to the current screen and turn off click-through mode. Right-click the tray icon to open settings or quit.
 
@@ -61,8 +74,8 @@ The animation above uses an illustrative window frame. For an easy first jump, m
 Mochi has 37 animations across 275 frames. Watch for a hungry glance, a playful hop, or a sleepy stretch. Fullness, mood, and energy appear in the menu only. Each pet keeps its own stats, and they stay unchanged while the app is closed.
 
 <p align="center">
-  <img src="docs/menu.png" alt="Pet menu with fullness, mood, energy, and six activity buttons" width="306">
-  <img src="docs/settings.png" alt="Settings with launch at sign-in, size, focus mode, position lock, full-screen hiding, and click-through" width="306">
+  <img src="docs/en-home.png" alt="Pet menu with fullness, mood, energy, and six activity buttons" width="306">
+  <img src="docs/en-settings.png" alt="Settings with launch at sign-in, size, focus mode, position lock, full-screen hiding, and click-through" width="306">
 </p>
 
 | Try this | What happens |
@@ -84,8 +97,8 @@ Mochi has 37 animations across 275 frames. Watch for a hungry glance, a playful 
 **A meal takes care of hunger. A nap restores energy. Mood grows over several visits.** New pets start with 72 fullness, 40 mood, and 75 energy. Right-click your pet and select any meter to see how it changes, what you can do next, and how long a cooldown has left.
 
 <p align="center">
-  <img src="docs/mood.png" alt="Mood details with rolling limits and remaining comfort time" width="306">
-  <img src="docs/food.png" alt="Mochi's meal, toy, and snack with live care previews" width="306">
+  <img src="docs/en-mood.png" alt="Mood details with rolling limits and remaining comfort time" width="306">
+  <img src="docs/en-food.png" alt="Mochi's meal, toy, and snack with live care previews" width="306">
 </p>
 
 Try a pudding as a first snack. Save the fish biscuit for when fullness drops to 55 or below. Mochi plays with an ice berry, so it counts as attention rather than a meal.
@@ -115,6 +128,7 @@ Open **My Pets** at the bottom left of the home menu, then choose **Reload**. Yo
 
 - [Modding guide](MODDING.md) and [agent instructions](AGENTS.md) cover animation anchors, custom props, needs, game templates, and validation. Both guides are in Simplified Chinese.
 - [Pet schema](schemas/pet.schema.json) and [motion schema](schemas/motions.schema.json) describe the JSON formats for editors and coding agents.
+- [External artwork and local packs](docs/EXTERNAL-PETS.md) includes an agent prompt, an atlas mapping example and a release checklist for art outside the project license.
 
 ## Build from source
 
@@ -167,7 +181,7 @@ The public build saves progress in `%LOCALAPPDATA%\desktoppet\profile.json`. The
 
 Feeding and play pause study or work. Switching pets ends the current activity and keeps the time earned. If you quit during an activity, offline credit stops at its scheduled end.
 
-**Upgrading** — Quit the old app from the tray. Extract the new release into its own folder, then copy over your custom pet directories without changing their IDs. Keep the new built-in packs unless you have intentionally customized them. If the app path changes, turn launch at sign-in off in the old build and back on in the new one. Version 0.4.2 reads v0.4 saves directly.
+**Upgrading** — Quit the old app from the tray. Extract the new release into its own folder, then copy over your custom pet directories without changing their IDs. Keep the new built-in packs unless you have intentionally customized them. If the app path changes, turn launch at sign-in off in the old build and back on in the new one. Version 0.5 reads v0.4 saves directly. Existing saves without a language setting default to Automatic.
 
 On first load of an older save, v0.4 keeps the original alongside it as `profile.json.pre-v04.bak` or `personal.json.pre-v04.bak`. Titles, pet IDs, settings, meters, comfort time and cooldowns carry over. Window attachments are temporary. Mood values below 20 rise to the floor introduced in v0.3. If you roll back, close the app first and use a copy of the backup to restore the old save.
 

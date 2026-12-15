@@ -37,14 +37,14 @@ internal sealed class LoginStart
         Error = null;
         try
         {
-            if (string.IsNullOrWhiteSpace(folder)) throw new IOException("无法定位当前用户的启动目录");
+            if (string.IsNullOrWhiteSpace(folder)) throw new IOException(T("err.bootFolder"));
             if (!File.Exists(Shortcut)) return;
             WithLink(link =>
             {
                 string saved = link.TargetPath;
                 if (!string.Equals(Path.GetFileName(saved), "desktoppet.exe", StringComparison.OrdinalIgnoreCase)
                     || !string.IsNullOrEmpty((string)link.Arguments))
-                    throw new IOException("启动目录已有同名快捷方式，请先检查它的目标");
+                    throw new IOException(T("err.bootOther"));
                 Enabled = string.Equals(saved, target, StringComparison.OrdinalIgnoreCase);
             });
         }
@@ -61,7 +61,7 @@ internal sealed class LoginStart
             if (enable)
             {
                 if (!string.Equals(Path.GetFileName(target), "desktoppet.exe", StringComparison.OrdinalIgnoreCase))
-                    throw new IOException("请从 desktoppet.exe 设置开机启动");
+                    throw new IOException(T("err.bootExe"));
                 Directory.CreateDirectory(folder);
                 WithLink(link =>
                 {
@@ -73,7 +73,7 @@ internal sealed class LoginStart
             }
             else File.Delete(Shortcut);
             Refresh();
-            if (Enabled != enable) Error ??= "未能保存启动设置，请检查目录权限";
+            if (Enabled != enable) Error ??= T("err.bootAccess");
         }
         catch (Exception ex) { Error = ex.Message; }
     }

@@ -27,14 +27,15 @@ internal static class Data
     }
     public static T Read<T>(string path) where T : class
     {
-        if (new FileInfo(path).Length > 2_000_000) throw new InvalidDataException("配置文件超过限制");
-        return JsonSerializer.Deserialize<T>(File.ReadAllText(path), Json) ?? throw new InvalidDataException("配置为空");
+        if (new FileInfo(path).Length > 2_000_000) throw new InvalidDataException(Locale.T("err.configSize"));
+        return JsonSerializer.Deserialize<T>(File.ReadAllText(path), Json) ?? throw new InvalidDataException(Locale.T("err.config"));
     }
 }
 
 internal sealed class Profile
 {
     public int SaveVersion { get; set; }
+    public string Language { get; set; } = "auto";
     public string Pet { get; set; } = Data.DefaultPet;
     public Dictionary<string, Needs> NeedsByPet { get; set; } = new();
     public Needs GetNeeds(string id)
@@ -97,6 +98,7 @@ internal sealed class Profile
             if (File.Exists(Data.SaveFile))
             {
                 var p = Data.Read<Profile>(Data.SaveFile);
+                if (!Locale.Choices.Contains(p.Language)) p.Language = "auto";
                 if (p.SaveVersion < 3)
                 {
                     string backup = Data.SaveFile + ".pre-v03.bak";
@@ -114,7 +116,7 @@ internal sealed class Profile
         catch (Exception ex)
         {
             Data.Log(ex.Message);
-            throw new InvalidDataException("无法读取或备份原存档，已保留原文件。请检查 " + Data.SaveFile, ex);
+            throw new InvalidDataException(T("err.save", Data.SaveFile), ex);
         }
         return new();
     }
@@ -122,6 +124,7 @@ internal sealed class Profile
 
 internal sealed class Item
 {
+    internal bool BasicMeal { get; set; }
     public string? Kind { get; set; }
     [System.Text.Json.Serialization.JsonIgnore]
     public CareKind FoodKind => OnDrop == "bat" || Kind == "toy" ? CareKind.Toy :
@@ -161,7 +164,8 @@ internal sealed partial class Pet : IDisposable
     public string Description { get; set; } = "";
     public string Accent { get; set; } = "FFB875";
     public string CareLabel { get; set; } = "喂食";
-    public string[] Titles { get; set; } = ["新伙伴", "小小帮手", "好搭档", "陪伴专家", "桌面之星"];
+    static readonly string[] DefaultTitles = ["新伙伴", "小小帮手", "好搭档", "陪伴专家", "桌面之星"];
+    public string[] Titles { get; set; } = DefaultTitles;
     public int[] Head { get; set; } = [78, 78];
     public string TailEffect { get; set; } = "heart";
     public string ExpressionLayer { get; set; } = "";
@@ -187,7 +191,7 @@ internal sealed partial class Pet : IDisposable
         g.Restore(state);
     }
     public Dictionary<string, int[][]> Motions = new();
-    public string Title(int level) => Titles[Math.Min(level, Titles.Length - 1)];
+    public string Title(int level) => Titles == DefaultTitles ? T("title." + level) : Text(Titles[Math.Min(level, Titles.Length - 1)]);
     public int[][] Clip(string id) => Motions.GetValueOrDefault(id) ?? Motions["idle"];
     public double Duration(string id) => Clip(id).Sum(f => f[1]) * .001;
     public int[] Frame(string id, double t, bool repeat = true)
@@ -205,44 +209,44 @@ internal sealed partial class Pet : IDisposable
         if (travel == null || travel.Grip is not [>= 0 and < 96, >= 0 and < 197] ||
             travel.Seat is not [>= 0 and < 192, >= 0 and <= 197] || travel.Behaviors == null ||
             travel.Activity is < 0 or > 1 || travel.PreferredHeight is < 0 or > 1 ||
-            travel.Behaviors.Values.Any(w => w is < 0 or > 100)) throw new InvalidDataException("探索参数或锚点无效");
+            travel.Behaviors.Values.Any(w => w is < 0 or > 100)) throw new InvalidDataException(T("err.explore"));
         if (!Regex.IsMatch(pet.Id, @"^[a-zA-Z0-9._-]{1,64}$") || string.IsNullOrWhiteSpace(pet.Name) ||
            pet.Head.Length != 2 || pet.Titles.Length < 1 || pet.Titles.Any(string.IsNullOrWhiteSpace) ||
            pet.IdleActions.Any(string.IsNullOrEmpty) || !Regex.IsMatch(pet.Accent, "^[0-9a-fA-F]{6}$") ||
            new[] { pet.Signature, pet.Greeting, pet.StrokeMotion, pet.TouchEffect, pet.TailEffect, pet.CareLabel }.Any(string.IsNullOrEmpty))
-            throw new InvalidDataException("宠物信息不完整");
+            throw new InvalidDataException(T("err.pet"));
         foreach (var (state, reaction) in pet.Reactions)
         {
             if (state is not ("hungry" or "sad" or "happy" or "tired") || string.IsNullOrWhiteSpace(reaction.Animation) ||
                 string.IsNullOrWhiteSpace(reaction.Icon) || reaction.Animation is "nap" or "sleep" or "run")
-                throw new InvalidDataException($"无效状态动作 {state}");
+                throw new InvalidDataException(T("err.action", state));
         }
         foreach (Item item in pet.Foods.Concat(pet.Games).Concat(pet.Activities))
         {
             if (string.IsNullOrWhiteSpace(item.Label) || string.IsNullOrWhiteSpace(item.Icon) || item.Animation == null ||
-               item.Variants == null || item.Effect == null || item.Roast == null) throw new InvalidDataException("互动配置不完整");
+               item.Variants == null || item.Effect == null || item.Roast == null) throw new InvalidDataException(T("err.item"));
             item.Rounds = Math.Clamp(item.Rounds, 1, 20); item.Minutes = Math.Clamp(item.Minutes, 1, 180); item.Seconds = Math.Clamp(item.Seconds, 1, 600);
         }
         if (pet.Foods.Any(f => f.Kind is not (null or "meal" or "snack" or "toy")))
-            throw new InvalidDataException("不支持的食物分类");
+            throw new InvalidDataException(T("err.kind"));
         if (!pet.Foods.Any(f => f.FoodKind == CareKind.Meal && (f.Fullness ?? 45) > 0))
-            pet.Foods.Add(new Item { Kind = "meal", Label = "常备餐", Icon = "bowl" });
+            pet.Foods.Add(new Item { Kind = "meal", Label = "常备餐", BasicMeal = true, Icon = "bowl" });
         pet.Games.RemoveAll(game =>
         {
             if (game.Template is "pointer_enter" or "throw_return" or "chase") return false;
-            warnings.Add($"{pet.Name} 已跳过未知玩法 {game.Label}"); return true;
+            warnings.Add(T("err.skip", pet.DisplayName, pet.LabelOf(game))); return true;
         });
         var file = Path.Combine(folder, "atlas.png");
-        if (new FileInfo(file).Length > 32_000_000) throw new InvalidDataException("图集过大");
+        if (new FileInfo(file).Length > 32_000_000) throw new InvalidDataException(T("err.atlasSize"));
         using var src = new Bitmap(file);
-        if (src.Width > 3072 || src.Height > 9984 || src.Width % 192 != 0 || src.Height % 208 != 0) throw new InvalidDataException("图集尺寸应为 192×208 的整数倍");
+        if (src.Width > 3072 || src.Height > 9984 || src.Width % 192 != 0 || src.Height % 208 != 0) throw new InvalidDataException(T("err.dim"));
         string motionPath = Path.Combine(folder, "motions.json");
         int count = (src.Width / 192) * (src.Height / 208);
         if (File.Exists(motionPath)) pet.Motions = Data.Read<Dictionary<string, int[][]>>(motionPath);
         else pet.Motions["idle"] = [[0, 600, 0, 0, 0, 64, 100, 152, 110]];
         if (!pet.Motions.ContainsKey("idle") || pet.Motions.Values.Any(frames => frames.Length is < 1 or > 512 ||
             frames.Any(f => f.Length != 9 || f[0] < 0 || f[0] >= count || f[1] is < 10 or > 60000 || f.Skip(2).Any(n => n is < -512 or > 512))))
-            throw new InvalidDataException("动作帧索引、时长或锚点不正确");
+            throw new InvalidDataException(T("err.motion"));
         pet.Atlas = src.Clone(new Rectangle(0, 0, src.Width, src.Height), PixelFormat.Format32bppPArgb);
         string props = Path.Combine(folder, "props");
         if (Directory.Exists(props))
@@ -258,7 +262,7 @@ internal sealed partial class Pet : IDisposable
                         if (icon.Width > 512 || icon.Height > 512) throw new InvalidDataException();
                         pet.icons.Add(Path.GetFileNameWithoutExtension(path), new Bitmap(icon));
                     }
-                    catch (Exception) { warnings.Add($"已跳过无效道具 {Path.GetFileName(path)}"); }
+                    catch (Exception) { warnings.Add(T("err.prop", Path.GetFileName(path))); }
                 }
             }
             catch (IOException ex) { warnings.Add(ex.Message); }
@@ -283,12 +287,12 @@ internal sealed class Library : IDisposable
             try
             {
                 var pet = Pet.Load(folder, Warnings);
-                if (Pets.Exists(p => p.Id == pet.Id)) { pet.Dispose(); throw new InvalidDataException($"重复 ID {pet.Id}"); }
+                if (Pets.Exists(p => p.Id == pet.Id)) { pet.Dispose(); throw new InvalidDataException(T("err.duplicate", pet.Id)); }
                 Pets.Add(pet);
             }
             catch (Exception e) { Warnings.Add($"{Path.GetFileName(folder)} · {e.Message}"); }
         }
-        if (Pets.Count == 0) throw new InvalidDataException("没有可用宠物。请检查 Pets 目录。\n" + string.Join('\n', Warnings));
+        if (Pets.Count == 0) throw new InvalidDataException(T("err.noPets") + "\n" + string.Join('\n', Warnings));
         foreach (string message in Warnings) Data.Log(message);
     }
     public void Dispose() { foreach (var p in Pets) p.Dispose(); }
