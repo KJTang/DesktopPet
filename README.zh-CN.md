@@ -1,6 +1,6 @@
 # desktoppet
 
-[English](README.md) · **简体中文**
+[English](README.md) · **简体中文** · [下载最新 Windows 版](https://github.com/KJTang/DesktopPet/releases/latest)
 
 一款离线运行的 Windows 像素桌宠。你可以把宠物拎到窗沿上，看它坐着晃腿，也可以扔一颗毛线球，等它拍回来。
 
@@ -157,7 +157,23 @@ dotnet run --project src/desktoppet.csproj -c Release -- --window-test
 Compress-Archive -LiteralPath .\dist\desktoppet-public -DestinationPath .\dist\desktoppet-win-x64.zip -Force
 ```
 
-发布时使用干净的输出目录。脚本会打包自包含 EXE、三套示例、文档、Schema 和许可证，不会删除旧目录里的额外文件。GitHub Actions 在推送和 PR 时自动构建、检查并上传便携包。维护者可将测试后的 ZIP 附加到 Release。
+发布时使用干净的输出目录。脚本会打包自包含 EXE、三套示例、文档、Schema 和许可证，不会删除旧目录里的额外文件。
+
+### 通过 Git 标签自动发布
+
+普通分支推送、PR 和手动运行只会上传 Actions 构建产物。**推送一个新的正式版本标签**才会触发 GitHub Release。标签必须是小写 `v` 加三段版本号，并与 `src/desktoppet.csproj` 的 `<Version>` 一致。标签指向的提交必须已经包含自动发布工作流。
+
+以项目版本 `0.5.0`、未使用过的标签 `v0.5.0` 为例。在公开仓库根目录执行，先推送分支，确认 Actions 检查通过后再创建和推送标签。
+
+```powershell
+git push origin master
+git tag -a v0.5.0 -m "desktoppet v0.5.0"
+git push origin refs/tags/v0.5.0
+```
+
+工作流会校验三套公开宠物、运行离线测试、编译 Windows 便携版。只有发布任务获得 `contents: write` 权限，使用 GitHub 内置令牌生成发行说明并附上 ZIP 和 SHA-256 校验文件，无需个人令牌。已有同名 Release 时保留原内容。
+
+下一次发布先修改并提交项目版本，再推送与之匹配的新标签。失败时到 **Actions → Windows desktop build** 查看日志。临时故障可重跑失败任务。如果需要修复代码，请发布新版本，避免移动已公开的标签。
 
 ## 存档与升级
 

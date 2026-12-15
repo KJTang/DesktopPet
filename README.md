@@ -1,6 +1,6 @@
 # desktoppet
 
-**English** · [简体中文](README.zh-CN.md)
+**English** · [简体中文](README.zh-CN.md) · [Latest Windows release](https://github.com/KJTang/DesktopPet/releases/latest)
 
 A tiny, moddable pixel pet for Windows that lives on your desktop and runs entirely offline.
 
@@ -173,7 +173,21 @@ Compress-Archive -LiteralPath .\dist\desktoppet-public -DestinationPath .\dist\d
 
 Start with a clean output directory. The script copies the self-contained executable, all three sample packs, the guides, the schemas, and the license into `dist/desktoppet-public/`. It leaves any existing extra files in place.
 
-On GitHub, the workflow in `.github/workflows/windows.yml` builds and checks pushes and pull requests. It uploads the Windows artifact for each successful run. Maintainers can attach the tested ZIP to a GitHub Release.
+### Publish with a Git tag
+
+Branch pushes, pull requests, and manual runs of **Windows desktop build** produce a downloadable Actions artifact. Only pushing a **new** stable tag such as `v0.5.0` publishes a GitHub Release. Check that the tagged commit includes `.github/workflows/windows.yml` and that the tag matches the `<Version>` in `src/desktoppet.csproj` with a lowercase `v` prefix.
+
+For example, with project version `0.5.0` and an unused tag, run these commands from the public repository. Push the branch first and check that its Actions run passes.
+
+```powershell
+git push origin master
+git tag -a v0.5.0 -m "desktoppet v0.5.0"
+git push origin refs/tags/v0.5.0
+```
+
+The tag run checks the three bundled pets, runs offline tests, and builds the public Windows app. A separate job uses the built-in GitHub token with `contents: write` to publish the ZIP, a SHA-256 checksum and generated release notes. No personal token is required. The job verifies the version and commit and leaves an existing release unchanged.
+
+For the next release, update and commit the project version first, then use the matching new tag. Check **Actions → Windows desktop build** for errors. Re-run failed jobs for transient errors. If you need to change code, publish a new version instead of moving a published tag.
 
 ## Saves and updates
 
